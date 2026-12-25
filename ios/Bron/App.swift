@@ -40,11 +40,11 @@ final class Scherm: UIViewController, WKUIDelegate, WKNavigationDelegate {
     web = WKWebView(frame: .zero, configuration: conf)
     web.uiDelegate = self; web.navigationDelegate = self
     web.isOpaque = false; web.backgroundColor = dark; web.scrollView.backgroundColor = dark; view.backgroundColor = dark
-    web.scrollView.contentInsetAdjustmentBehavior = .never
+    web.scrollView.contentInsetAdjustmentBehavior = .never; web.scrollView.bounces = false
     web.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(web)
     NSLayoutConstraint.activate([
-      web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+      web.topAnchor.constraint(equalTo: view.topAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
       web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
     ])
     web.load(URLRequest(url: start))
