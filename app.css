@@ -5,7 +5,7 @@ body { margin: 0; background: #101518; }
 #dash-root::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none; }
 #dash-root .melding:not([hidden]) ~ .app .bar, #dash-root .melding:not([hidden]) ~ .app.in-detail .page { padding-top: 8px; }
 #dash-root .melding { margin: 0; padding: max(10px, env(safe-area-inset-top)) 16px 10px; background: var(--line); font-size: 13px; line-height: 18px; text-align: center; }
-#dash-root .instel { max-width: 520px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 16px 48px; }
+#dash-root .instel { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 16px 48px; }
 #dash-root .instel .card { margin-top: 14px; }
 #dash-root .instel p { margin: 6px 0 0; }
 #dash-root .instel .veld { display: block; margin-top: 16px; }
