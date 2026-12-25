@@ -6,5 +6,5 @@ Web-app voor op het beginscherm van je iPhone of op je pc. Toont slaap, herstel,
 - **Bed- en opstaantijden:** levert OpenAthlete niet. Kies daarvoor bij Instellingen een JSON-bestand: `{"rows": [{"date": "JJJJ-MM-DD", "bedtime": "23:30", "wakeTime": "07:30"}]}`.
 - **Bijwerken:** met internet laadt de app altijd de nieuwste versie. Zonder internet zie je de laatst opgehaalde cijfers.
 - **Hosten:** het zijn losse bestanden zonder bouwstap. Elke hosting met https werkt.
-- **Fonts:** Proxima Nova en DINPro zijn gelicentieerd. Houd deze repository privé.
+- **Fonts:** Proxima Nova en DINPro zijn commerciële fonts, hier gebruikt onder de licentie van de eigenaar van deze app. Ze zijn niet vrij te hergebruiken.
 - **Geen medisch hulpmiddel.** Lichaamsleeftijd, tempo en herstel zijn eigen schattingen.
