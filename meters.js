@@ -1,6 +1,6 @@
 // Toerentellers: alleen voor metingen met duidelijke zones. De gekleurde boog toont welke waarden goed zijn.
 (() => {
-  const BLAUW = 'var(--sleep)', GROEN = 'var(--action)', GEEL = 'var(--recovery-mid)', ROOD = 'var(--recovery-low)', HALF = 115;
+  const BLAUW = 'var(--sleep)', GROEN = 'var(--action)', GEEL = 'var(--recovery-mid)', ORANJE = 'var(--oranje)', HALF = 115;
   const one = (id, key, value) => first(id, key, value);
   // Eigen normaal: gemiddelde plus of min één standaardafwijking, op een schaal van drie
   const eigen = (metric, onder, boven) => () => {
@@ -11,10 +11,10 @@
   };
   const METERS = {
     // Grenzen van Garmin: rust tot 25, laag tot 50, gemiddeld tot 75
-    stress: () => { const v = one('gezondheid', 'metric', 'STRESS_AVERAGE')?.latest; return v == null ? null : {v, min: 0, max: 100, tekst: show(v, 'd0'), einden: ['0', '100'], sub: 'Daggemiddelde', zones: [[25, BLAUW, 'Rust'], [50, GROEN, 'Laag'], [75, GEEL, 'Gemiddeld'], [Infinity, ROOD, 'Hoog']]}; },
+    stress: () => { const v = one('gezondheid', 'metric', 'STRESS_AVERAGE')?.latest; return v == null ? null : {v, min: 0, max: 100, tekst: show(v, 'd0'), einden: ['0', '100'], sub: 'Daggemiddelde', zones: [[25, BLAUW, 'Rust'], [50, GROEN, 'Laag'], [75, GEEL, 'Gemiddeld'], [Infinity, ORANJE, 'Hoog']]}; },
     // Grenzen van OpenAthlete: -20 tot +25 is in balans
-    vorm: () => { const v = rows('vorm')[0]?.form; return v == null ? null : {v, min: -50, max: 50, tekst: show(v, 's1'), einden: ['-50', '+50'], sub: 'Goed is -20 tot +25', zones: [[-20, GEEL, 'Zwaar belast'], [25, GROEN, 'In balans'], [Infinity, BLAUW, 'Licht belast']]}; },
-    hrv: eigen('HRV_LAST_NIGHT_AVG', GEEL, BLAUW), rust: eigen('HR_REST', BLAUW, GEEL),
+    vorm: () => { const v = rows('vorm')[0]?.form; return v == null ? null : {v, min: -50, max: 50, tekst: show(v, 's1'), einden: ['-50', '+50'], sub: 'Goed is -20 tot +25', zones: [[-20, ORANJE, 'Zwaar belast'], [25, GROEN, 'In balans'], [Infinity, BLAUW, 'Licht belast']]}; },
+    hrv: eigen('HRV_LAST_NIGHT_AVG', ORANJE, BLAUW), rust: eigen('HR_REST', BLAUW, ORANJE),
   };
   const zone = (m) => m.zones.find((z) => m.v <= z[0]);
   const punt = (a, r) => { const t = (a * Math.PI) / 180; return [(100 + r * Math.sin(t)).toFixed(2), (100 - r * Math.cos(t)).toFixed(2)]; };

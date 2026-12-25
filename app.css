@@ -34,6 +34,7 @@ body { margin: 0; background: #101518; }
 @media (hover: none) { #dash-root .app .tabs a:not([aria-current]) { color: var(--muted); } }
 
 /* Toerenteller */
+#dash-root { --oranje: #FEA625; } /* eindkleur, op verzoek toegevoegd aan de stijl */
 #dash-root .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 #dash-root .toeren { position: relative; container-type: inline-size; max-width: 250px; margin: 0 auto; width: 100%; text-align: center; }
 #dash-root .toeren svg { display: block; width: 100%; height: auto; fill: none; }
