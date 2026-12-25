@@ -1,6 +1,12 @@
 /* Alleen wat de losse app extra nodig heeft. Kleuren en fonts komen uit style.css. */
 html { background: #283339; overscroll-behavior-y: none; }
 body { margin: 0; background: #101518; }
+/* Scrollen in een eigen vak: over een scrollende pagina legt iOS zelf een waas bij de klok */
+@media screen {
+  html, body { height: 100%; overflow: hidden; }
+  #dash-root { position: fixed; inset: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+  #dash-root .app { min-height: 100%; }
+}
 /* De achtergrond loopt door tot achter de klok. Wat eronderdoor schuift, vervaagt daar. */
 #dash-root::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none; }
 #dash-root .melding:not([hidden]) ~ .app .bar, #dash-root .melding:not([hidden]) ~ .app.in-detail .page { padding-top: 8px; }
