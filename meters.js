@@ -19,24 +19,54 @@
   const zone = (m) => m.zones.find((z) => m.v <= z[0]);
   const punt = (a, r) => { const t = (a * Math.PI) / 180; return [(100 + r * Math.sin(t)).toFixed(2), (100 - r * Math.cos(t)).toFixed(2)]; };
   const boog = (a, b, r) => `M${punt(a, r)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${punt(b, r)}`;
+  // Kleur op één punt van de boog: rond een grens lopen de twee zones vloeiend in elkaar over
+  const kleur = (m, v) => {
+    const mix = (m.max - m.min) * 0.09;
+    for (let i = 0; i < m.zones.length - 1; i++) {
+      const d = (v - m.zones[i][0]) / mix;
+      if (Math.abs(d) < 1) { const q = (d + 1) / 2, e = q * q * (3 - 2 * q); return `color-mix(in srgb, ${m.zones[i + 1][1]} ${(100 * e).toFixed(1)}%, ${m.zones[i][1]})`; }
+    }
+    return m.zones.find((z) => v <= z[0])[1];
+  };
+  let nr = 0;
+  const bouw = (el, m) => {
+    const id = 'staart-' + ++nr, svg = s('svg', {viewBox: '0 0 200 172', role: 'img'}), N = 92, stap = (2 * HALF) / N;
+    const laag = (cls, r) => {
+      const g = s('g', {class: cls});
+      for (let i = 0; i < N; i++) { const a = -HALF + i * stap, c = kleur(m, m.min + ((i + 0.5) / N) * (m.max - m.min)); g.append(s('path', {d: boog(a, Math.min(HALF, a + stap + 0.5), r), style: `stroke: ${c}`})); }
+      return g;
+    };
+    const rand = laag('rand', 88);
+    for (const [a, v] of [[-HALF, m.min], [HALF, m.max]]) { const [cx, cy] = punt(a, 88); rand.append(s('circle', {cx, cy, r: 1.75, style: `fill: ${kleur(m, v)}`})); }
+    const verloop = s('linearGradient', {id, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 8, y2: 52}), defs = s('defs', {});
+    [[0, 1], [0.24, 1], [0.27, 0.55], [1, 0]].forEach(([o, a]) => verloop.append(s('stop', {offset: o, style: `stop-color: var(--text); stop-opacity: ${a}`}))); defs.append(verloop);
+    const wijzer = s('g', {class: 'wijzer'}); wijzer.append(s('rect', {x: 97.2, y: 8, width: 5.6, height: 44, rx: 2.4, style: `fill: url(#${id})`}));
+    svg.append(defs, laag('gloed', 79), rand, wijzer);
+    if (m.einden) svg.append(s('text', {class: 'eind', x: 34, y: 158, 'text-anchor': 'middle'}, m.einden[0]), s('text', {class: 'eind', x: 166, y: 158, 'text-anchor': 'middle'}, m.einden[1]));
+    const midden = h('div', 'midden'), onder = h('p', 'muted');
+    el.replaceChildren(svg, midden, onder);
+    return {svg, wijzer, midden, onder};
+  };
+  // De wijzer zwaait uit zodra de meter in beeld komt en begint opnieuw als je terugkomt
+  const zet = (el) => { const d = el.meter; if (d) d.wijzer.style.transform = `rotate(${d.inBeeld ? d.hoek : -HALF}deg)`; };
+  const kijker = new IntersectionObserver((l) => l.forEach(({target, isIntersecting}) => {
+    const d = target.meter; if (!d || d.inBeeld === isIntersecting) return;
+    d.inBeeld = isIntersecting; d.wijzer.classList.toggle('stil', !isIntersecting); d.wijzer.getBoundingClientRect(); zet(target);
+  }), {threshold: 0.35});
   dash.draw('meter', (el) => {
-    const naam = el.dataset.meter, bron = el.dataset.source, st = dash.data(bron).status;
+    const naam = el.dataset.meter, st = dash.data(el.dataset.source).status;
     if (st === 'loading') return;
     const m = st === 'ok' ? METERS[naam]() : null;
-    if (!m) { el.replaceChildren(h('p', 'muted', st === 'error' ? 'Dit kon niet laden.' : 'Nog te weinig metingen.')); return; }
-    const hoek = (v) => -HALF + (2 * HALF * (Math.max(m.min, Math.min(m.max, v)) - m.min)) / (m.max - m.min), z = zone(m);
-    const svg = s('svg', {viewBox: '0 0 200 172', role: 'img', 'aria-label': `${el.dataset.naam}: ${m.tekst} ${m.eenheid || ''}, ${z[2]}. ${m.sub}`});
-    let van = m.min;
-    m.zones.forEach(([tot, kleur], i) => {
-      const eind = Math.min(tot, m.max), a = hoek(van) + (i ? 1.6 : 0), b = hoek(eind) - (i < m.zones.length - 1 ? 1.6 : 0); van = eind;
-      if (b <= a) return;
-      svg.append(s('path', {class: 'rand', d: boog(a, b, 88), style: `stroke: ${kleur}`}), s('path', {class: 'gloed', d: boog(a, b, 80), style: `stroke: ${kleur}`}));
-    });
-    const p = hoek(m.v);
-    svg.append(s('path', {class: 'wijzer', d: `M${punt(p, 72)}L${punt(p, 92)}`}));
-    if (m.einden) svg.append(s('text', {class: 'eind', x: 34, y: 158, 'text-anchor': 'middle'}, m.einden[0]), s('text', {class: 'eind', x: 166, y: 158, 'text-anchor': 'middle'}, m.einden[1]));
-    const stand = h('span', 'label', z[2]); stand.style.color = z[1];
-    el.replaceChildren(svg, h('div', 'midden', h('span', 'number', m.tekst, m.eenheid ? h('small', '', ' ' + m.eenheid) : ''), stand, h('span', 'muted', m.einden ? m.sub : '')), ...(m.einden ? [] : [h('p', 'muted', m.sub)]));
+    if (!m) { el.meter = null; el.replaceChildren(h('p', 'muted', st === 'error' ? 'Dit kon niet laden.' : 'Nog te weinig metingen.')); return; }
+    // Alleen opnieuw opbouwen als de schaal verandert; anders schuift de bestaande wijzer door
+    const sleutel = JSON.stringify([m.min, m.max, m.zones]), z = zone(m);
+    if (el.meter?.sleutel !== sleutel) { const was = el.meter; el.meter = {...bouw(el, m), sleutel, inBeeld: was?.inBeeld || false}; if (!was) { kijker.unobserve(el); kijker.observe(el); } }
+    const d = el.meter, stand = h('span', 'label', z[2]); stand.style.color = z[1];
+    d.hoek = -HALF + (2 * HALF * (Math.max(m.min, Math.min(m.max, m.v)) - m.min)) / (m.max - m.min);
+    d.svg.setAttribute('aria-label', `${el.dataset.naam}: ${m.tekst} ${m.eenheid || ''}, ${z[2]}. ${m.sub}`);
+    d.midden.replaceChildren(h('span', 'number', m.tekst, m.eenheid ? h('small', '', ' ' + m.eenheid) : ''), stand, m.einden ? h('span', 'muted', m.sub) : '');
+    d.onder.textContent = m.einden ? '' : m.sub; d.onder.hidden = !!m.einden;
+    zet(el);
   });
   // Tegel op Home: het cijfer in het vakje en de zone ernaast
   dash.draw('stresstand', (el) => { const m = dash.data('gezondheid').status === 'ok' && METERS.stress(); el.textContent = m ? zone(m)[2] : '—'; el.style.color = m ? zone(m)[1] : ''; });
