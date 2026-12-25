@@ -1,15 +1,19 @@
 /* Alleen wat de losse app extra nodig heeft. Kleuren en fonts komen uit style.css. */
 html { background: #283339; overscroll-behavior-y: none; }
 body { margin: 0; background: #101518; }
-/* Scrollen in een eigen vak: over een scrollende pagina legt iOS zelf een waas bij de klok */
-@media screen {
-  html, body { height: 100%; overflow: hidden; }
-  #dash-root { position: fixed; inset: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
-  #dash-root .app { min-height: 100%; }
+/* iOS legt een waas over de bovenkant van een app op het beginscherm, tenzij daar een vastgezette
+   balk over de volle breedte staat met een effen background-color. Dus: geen verloop, doorzichtigheid
+   of backdrop-filter in deze balken, en ze lopen door tot achter de klok. */
+@media screen and (max-width: 759px) {
+  #dash-root { background: linear-gradient(180deg, var(--bg-top) calc(env(safe-area-inset-top) + 56px), var(--bg) calc(env(safe-area-inset-top) + 440px)) no-repeat var(--bg); }
+  #dash-root .bar, #dash-root .app .page > header.sub, #dash-root .instel h1, #dash-root .melding:not([hidden]) { position: sticky; top: 0; z-index: 3; background: none; background-color: var(--bg-top); }
+  #dash-root .bar { padding: calc(env(safe-area-inset-top) + 4px) 16px 4px; }
+  #dash-root .app.in-detail .page { padding-top: 0; }
+  #dash-root .app .page > header.sub { margin: 0 -16px 12px; padding: calc(env(safe-area-inset-top) + 4px) 6px 4px; }
+  #dash-root .instel { padding-top: 0; }
+  #dash-root .instel h1 { margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 16px) 16px 10px; }
+  #dash-root .melding:not([hidden]) ~ .app .bar, #dash-root .melding:not([hidden]) ~ .app .page > header.sub { position: static; padding-top: 4px; }
 }
-/* De achtergrond loopt door tot achter de klok. Wat eronderdoor schuift, vervaagt daar. */
-#dash-root::before { content: ""; position: fixed; z-index: 2; inset: 0 0 auto; height: env(safe-area-inset-top); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none; }
-#dash-root .melding:not([hidden]) ~ .app .bar, #dash-root .melding:not([hidden]) ~ .app.in-detail .page { padding-top: 8px; }
 #dash-root .melding { margin: 0; padding: max(10px, env(safe-area-inset-top)) 16px 10px; background: var(--line); font-size: 13px; line-height: 18px; text-align: center; }
 #dash-root .instel { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 16px 48px; }
 #dash-root .instel .card { margin-top: 14px; }

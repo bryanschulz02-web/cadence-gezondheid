@@ -91,7 +91,7 @@
     $('v-maand').value = p.maand || ''; $('v-jaar').value = p.jaar || ''; $('v-max').value = p.maxHartslag || ''; $('v-sleutel').value = '';
     $('v-sleutel').placeholder = has ? 'Opgeslagen, leeg laten om te houden' : 'oa_pat_…';
     const n = store.get('bedtijden'); $('v-stand').textContent = n?.length ? `${n.length} nachten, tot en met ${n[n.length - 1].date}` : 'Nog geen bestand';
-    $('v-terug').hidden = !(has && p.jaar); $('v-wis').hidden = !has; $('v-fout').textContent = ''; $('dash-root').scrollTop = 0;
+    $('v-terug').hidden = !(has && p.jaar); $('v-wis').hidden = !has; $('v-fout').textContent = ''; scrollTo(0, 0);
   };
   const save = async (e) => {
     e.preventDefault();
