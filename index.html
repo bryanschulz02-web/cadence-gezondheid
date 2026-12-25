@@ -184,9 +184,9 @@
     <div class="stack">
       <section class="card" id="slaapfases">
         <div class="card-head"><h2 class="label"><span data-draw="val" data-source="laatsteNacht" data-field="kop" data-row="0">—</span></h2><span class="muted"><span data-draw="val" data-source="laatsteNacht" data-field="tijden" data-row="0">—</span></span></div>
-        <div class="phases" data-draw="fasebalk" data-source="laatsteNacht"></div>
+        <div class="slaapgrafiek" data-draw="slaapgrafiek" data-source="laatsteNacht"></div><div class="phases" data-draw="fasebalk" data-source="laatsteNacht"></div>
         <div class="legend"><span><span class="number" data-draw="wakker" data-source="slaapkwaliteit">—</span><span class="muted" style="--color: var(--awake)">Wakker</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="rem" data-row="0">—</span></span><span class="muted" style="--color: var(--rem)">REM</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="licht" data-row="0">—</span></span><span class="muted" style="--color: var(--light)">Licht</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="diep" data-row="0">—</span></span><span class="muted" style="--color: var(--deep)">Diep</span></span></div>
-      </section>
+      <p class="muted plakregel" data-draw="slaapcheck" data-source="laatsteNacht"></p><p class="muted plakregel" data-draw="plakstand" data-source="laatsteNacht" role="status"></p><button type="button" class="knop" id="plakknop">Plak mijn nacht</button><label class="plakvak" id="plakvak"><span class="muted">Houd je vinger in dit vak en kies Plak</span><textarea id="plakveld" autocomplete="off" spellcheck="false"></textarea></label></section>
       <section class="card" id="slaapkwaliteit">
         <div class="card-head"><h2 class="label">Slaapkwaliteit</h2><span class="muted">Laatste nacht</span></div>
         <div data-draw="kwaliteit" data-source="slaapkwaliteit"></div>
@@ -293,5 +293,6 @@
 <script src="berekeningen.js"></script>
 <script src="dashboard.js"></script>
 <script src="meters.js"></script>
+<script src="slaapgrafiek.js"></script>
 </body>
 </html>
