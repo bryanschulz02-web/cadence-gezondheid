@@ -1,20 +1,23 @@
 /* Alleen wat de losse app extra nodig heeft. Kleuren en fonts komen uit style.css. */
 html { background: #283339; overscroll-behavior-y: none; }
 body { margin: 0; background: #101518; }
-/* iOS legt een waas over de bovenkant van een app op het beginscherm, tenzij daar een vastgezette
-   balk over de volle breedte staat met een effen background-color. Dus: geen verloop, doorzichtigheid
-   of backdrop-filter in deze balken, en ze lopen door tot achter de klok. */
+/* iOS legt een waas over de bovenkant van een app op het beginscherm, tot 41 px onder de statusbalk
+   (gemeten op een iPhone met iOS-statusbalk van 59 px). Uitzetten kan niet, dus logo, datum en titels
+   beginnen eronder. --waas is die extra ruimte en geldt alleen voor de app op het beginscherm. */
+#dash-root { --waas: 0px; }
+@supports (-webkit-touch-callout: none) { @media (display-mode: standalone) and (max-width: 759px) { #dash-root { --waas: 32px; } } }
 @media screen and (max-width: 759px) {
-  #dash-root { background: linear-gradient(180deg, var(--bg-top) calc(env(safe-area-inset-top) + 56px), var(--bg) calc(env(safe-area-inset-top) + 440px)) no-repeat var(--bg); }
+  #dash-root { background: linear-gradient(180deg, var(--bg-top) calc(env(safe-area-inset-top) + var(--waas) + 56px), var(--bg) calc(env(safe-area-inset-top) + var(--waas) + 440px)) no-repeat var(--bg); }
   #dash-root .bar, #dash-root .app .page > header.sub, #dash-root .instel h1, #dash-root .melding:not([hidden]) { position: sticky; top: 0; z-index: 3; background: none; background-color: var(--bg-top); }
-  #dash-root .bar { padding: calc(env(safe-area-inset-top) + 4px) 16px 4px; }
+  #dash-root .bar { padding: calc(env(safe-area-inset-top) + var(--waas) + 4px) 16px 4px; }
   #dash-root .app.in-detail .page { padding-top: 0; }
-  #dash-root .app .page > header.sub { margin: 0 -16px 12px; padding: calc(env(safe-area-inset-top) + 4px) 6px 4px; }
-  #dash-root .instel { padding-top: 0; }
-  #dash-root .instel h1 { margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 16px) 16px 10px; }
+  #dash-root .app .page > header.sub { margin: 0 -16px 12px; padding: calc(env(safe-area-inset-top) + var(--waas) + 4px) 6px 4px; }
+  #dash-root main.instel { padding-top: 0; }
+  #dash-root .instel h1 { margin: 0 -16px; padding: calc(env(safe-area-inset-top) + var(--waas) + 16px) 16px 10px; }
   #dash-root .melding:not([hidden]) ~ .app .bar, #dash-root .melding:not([hidden]) ~ .app .page > header.sub { position: static; padding-top: 4px; }
+  #dash-root .melding:not([hidden]) { padding-top: calc(env(safe-area-inset-top) + var(--waas) + 14px); }
 }
-#dash-root .melding { margin: 0; padding: max(10px, env(safe-area-inset-top)) 16px 10px; background: var(--line); font-size: 13px; line-height: 18px; text-align: center; }
+#dash-root .melding { margin: 0; padding: 10px 16px; background: var(--line); font-size: 13px; line-height: 18px; text-align: center; }
 #dash-root .instel { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 24px) 16px 48px; }
 #dash-root .instel .card { margin-top: 14px; }
 #dash-root .instel p { margin: 6px 0 0; }
@@ -28,3 +31,5 @@ body { margin: 0; background: #101518; }
 #dash-root .knop.hoofd { background: var(--text); color: var(--bg); }
 #dash-root .knop:disabled { opacity: .5; }
 #dash-root [hidden] { display: none !important; }
+/* Op een aanraakscherm blijft :hover hangen na een tik; alleen het open tabblad is wit */
+@media (hover: none) { #dash-root .app .tabs a:not([aria-current]) { color: var(--muted); } }
