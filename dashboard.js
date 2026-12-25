@@ -284,6 +284,8 @@ document.getElementById('app')?.addEventListener('click', (e) => {
   const back = 'back' in a.dataset; open(back ? parent : id, true, back);
   const note = a.dataset.open && document.getElementById(a.dataset.open); if (note) { note.open = true; note.scrollIntoView({block: 'start'}); }
 });
+// Escape gaat ook terug
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !TABS.includes(current)) open(parent, true, true); });
 const fromLink = () => { const id = location.hash.slice(1); if (id === 'vandaag') open('home'); else if (SCREENS.includes(id) && id !== current) open(id); };
 addEventListener('hashchange', fromLink); fromLink();
 // Afdrukken: alle schermen onder elkaar

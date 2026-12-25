@@ -115,9 +115,12 @@
 #dash-root .chart .value {font: 700 12px var(--font-numbers); fill: var(--text);}
 #dash-root .phases {display: flex; gap: 3px; height: 10px;}
 #dash-root .phases span {border-radius: 3px; background: var(--color);}
-#dash-root .app .page > header.sub {display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -10px 12px;}
+#dash-root .app .page > header.sub {display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; margin: 0 -10px 12px;}
 #dash-root .app .page > header.sub .label {margin: 0; font-size: 12px;}
 #dash-root .sub .icon {width: 22px; height: 22px;}
+#dash-root .sub > .tap {justify-self: end;}
+#dash-root .sub > .terug {justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; margin-left: 10px; padding: 0 16px 0 8px; border-radius: 10px; background: var(--track); color: var(--text); font-size: 14px; text-decoration: none;}
+#dash-root .sub > .terug:hover {background: var(--line);}
 #dash-root .detail .ring {--size: clamp(190px, 56vw, 230px);}
 #dash-root .app .lead {max-width: 300px;}
 #dash-root .app .layout {gap: 24px;}
@@ -196,7 +199,7 @@
 #dash-root .notes {grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px;}
 #dash-root .app .layout {grid-template-columns: 280px minmax(0, 1fr); gap: 32px;}
 #dash-root .app .summary {align-self: start; position: sticky; top: 24px; padding-top: 8px;}
-#dash-root .app .page > header.sub {margin-bottom: 18px;}
+#dash-root .app .page > header.sub {position: sticky; top: 0; z-index: 3; margin: 0 -10px 12px; padding: 8px 0; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-radius: 0 0 12px 12px;}
 #dash-root .app a.card:hover, #dash-root .metric:hover .label, #dash-root .more:hover, #dash-root .dial:hover .label {color: var(--text);}
 }
 @media (hover: hover) {
