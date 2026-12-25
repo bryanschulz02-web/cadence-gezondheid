@@ -75,14 +75,14 @@ dash.loader('halfjaar', {
   description: 'Zet de reeksen van OpenAthlete om naar één rij per dag, met bed- en opstaantijd als die er zijn.',
   fn: ({answer}) => {
     if (!answer || !Array.isArray(answer.series)) throw new Error('OpenAthlete gaf geen meetreeksen terug.');
-    const cols = [...answer.series.map((s) => s.type), 'bedtime', 'wakeTime'];
+    const cols = [...answer.series.map((s) => s.type), 'bedtime', 'wakeTime', 'hrMin', 'hrMinTime'];
     const days = new Map();
     const put = (date, key, value) => {
       if (!days.has(date)) days.set(date, Object.fromEntries([['date', date], ...cols.map((t) => [t, null])]));
       days.get(date)[key] = value;
     };
     for (const s of answer.series) for (const v of s.values) put(v.date, s.type, v.value);
-    for (const n of answer.nights || []) { put(n.date, 'bedtime', n.bedtime); put(n.date, 'wakeTime', n.wakeTime); }
+    for (const n of answer.nights || []) { put(n.date, 'bedtime', n.bedtime); put(n.date, 'wakeTime', n.wakeTime); put(n.date, 'hrMin', n.hrMin ?? null); put(n.date, 'hrMinTime', n.hrMinTime ?? null); }
     return {columns: ['date', ...cols], rows: [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1))};
   },
 });

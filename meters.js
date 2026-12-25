@@ -71,3 +71,38 @@
   // Tegel op Home: het cijfer in het vakje en de zone ernaast
   dash.draw('stresstand', (el) => { const m = dash.data('gezondheid').status === 'ok' && METERS.stress(); el.textContent = m ? zone(m)[2] : '—'; el.style.color = m ? zone(m)[1] : ''; });
 })();
+
+// Slaapkwaliteit: vijf onderdelen van de laatste nacht, elk in een van drie zones
+dash.calc('slaapkwaliteit', {
+  title: 'Slaapkwaliteit van de laatste nacht',
+  description: 'Uren: vanaf 7 goed, onder 6 laag. Efficiëntie (slaap als deel van slaap plus wakker liggen): vanaf 85% goed, onder 75% laag. REM vanaf 21% en diep vanaf 16% goed, zoals Garmin. Slaapritme: vanaf 80 goed, onder 60 laag.',
+  inputs: ['halfjaarTot', 'metingenTot', 'laatsteNacht', 'regelmaat'],
+  fn: (halfjaarTot, metingenTot, laatsteNacht, regelmaat) => {
+    const d = laatsteNacht[0]?.date, r = halfjaarTot.find((q) => q.date === d); if (!r) return [];
+    const wakker = metingenTot.find((q) => q.date === d)?.SLEEP_AWAKE_DURATION ?? null, uur = r.SLEEP_DURATION;
+    const fasen = [r.SLEEP_REM_DURATION, r.SLEEP_DEEP_DURATION, r.SLEEP_LIGHT_DURATION], som = fasen.every((v) => v != null) ? fasen.reduce((a, b) => a + b, 0) : 0;
+    const rij = (id, waarde, laag, goed) => ({id, waarde, zone: waarde == null ? null : waarde >= goed ? 2 : waarde >= laag ? 1 : 0});
+    return [rij('uren', uur, 6, 7), rij('efficientie', wakker == null || !uur ? null : Math.round((100 * uur) / (uur + wakker)), 75, 85), rij('rem', som ? Math.round((100 * fasen[0]) / som) : null, 14, 21), rij('diep', som ? Math.round((100 * fasen[1]) / som) : null, 10, 16),
+      rij('ritme', regelmaat[0]?.maand ?? null, 60, 80), {id: 'wakker', waarde: wakker == null ? null : Math.round(wakker * 60), zone: null}, {id: 'hartslag', waarde: r.hrMin ?? null, tijd: r.hrMinTime ?? null, zone: null}];
+  },
+});
+(() => {
+  const RIJ = {uren: ['Slaapduur', 'maan'], efficientie: ['Efficiëntie', 'meter'], rem: ['REM-slaap', 'maan'], diep: ['Diepe slaap', 'maan'], ritme: ['Slaapritme', 'klok']}, ZONE = ['Laag', 'Voldoende', 'Goed'], KLEUR = ['var(--oranje)', 'var(--muted)', 'var(--action)'];
+  const duur = (m) => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+  dash.draw('kwaliteit', (el) => list(el, 'slaapkwaliteit', rows('slaapkwaliteit').filter((r) => RIJ[r.id] && r.waarde != null), (r) => {
+    const [naam, ic] = RIJ[r.id], vak = h('span', 'zones', ...[0, 1, 2].map(() => h('i')));
+    vak.children[r.zone].style.background = KLEUR[r.zone]; vak.setAttribute('role', 'img'); vak.setAttribute('aria-label', ZONE[r.zone]);
+    return h('div', 'kwal', icon(ic), h('span', 'label', naam), vak, h('span', 'number', r.id === 'uren' ? duur(Math.round(r.waarde * 60)) : r.id === 'ritme' ? show(r.waarde, 'd0') : r.waarde + '%'));
+  }, 'Nog te weinig data.'));
+  dash.draw('wakker', (el) => { const v = first('slaapkwaliteit', 'id', 'wakker')?.waarde; el.textContent = v == null ? '—' : duur(v); });
+  dash.draw('laagste', (el) => { const r = first('slaapkwaliteit', 'id', 'hartslag'); el.textContent = r?.waarde ? `Laagste hartslag ${show(r.waarde, 'd0')}${r.tijd ? ' om ' + r.tijd : ''}` : ''; });
+  dash.draw('fasebalk', (el) => {
+    const r = rows('laatsteNacht')[0], min = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; }, w = first('slaapkwaliteit', 'id', 'wakker')?.waarde;
+    el.replaceChildren(...(r?.rem ? [['--awake', w || 0], ['--rem', min(r.rem)], ['--light', min(r.licht)], ['--deep', min(r.diep)]].filter((q) => q[1]).map(([c, v]) => { const q = h('span'); q.style.cssText = `--color: var(${c}); flex: ${v}`; return q; }) : []));
+  });
+  // Zonder bedtijden geen streepjes, maar wat je eraan kunt doen
+  dash.draw('bedhulp', (el) => {
+    const d = dash.data('slaaptijden'), n = d.data?.length || 0, mist = el.closest('#vanavond') ? !rows('vanavond')[0]?.bed : n < 3;
+    el.textContent = d.status !== 'ok' || !mist ? '' : (n ? 'Nog te weinig nachten bekend.' : 'Je bedtijden ontbreken nog.') + ' Kies je slaapbestand';
+  });
+})();

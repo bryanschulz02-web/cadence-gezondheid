@@ -12,7 +12,7 @@
   /* ---------- OpenAthlete ---------- */
   const SOURCES = {
     halfjaar: () => ['get_metrics', {from: P.half, types: ['HRV_LAST_NIGHT_AVG', 'HR_REST', 'VO2MAX', 'SLEEP_DURATION', 'SLEEP_SCORE', 'DAILY_STEPS', 'SLEEP_DEEP_DURATION', 'SLEEP_REM_DURATION', 'SLEEP_LIGHT_DURATION', 'RESPIRATION_RATE_AVG']}],
-    metingen: () => ['get_metrics', {types: ['SLEEP_DURATION', 'SLEEP_SCORE', 'HRV_LAST_NIGHT_AVG', 'HR_REST', 'DAILY_STEPS', 'STRESS_AVERAGE', 'HR_MAX']}],
+    metingen: () => ['get_metrics', {types: ['SLEEP_DURATION', 'SLEEP_SCORE', 'HRV_LAST_NIGHT_AVG', 'HR_REST', 'DAILY_STEPS', 'STRESS_AVERAGE', 'HR_MAX', 'SLEEP_AWAKE_DURATION']}],
     belasting: () => ['get_training_load', {daily: true, to: P.end}],
     trainingen: () => ['get_activities', {from: P.half, to: P.end, limit: 300}],
     activiteiten: () => ['get_activities', {from: P.start, to: P.end}],

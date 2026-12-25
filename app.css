@@ -70,3 +70,18 @@ body { margin: 0; background: #101518; }
   #dash-root .app .tabs::before { margin-right: 10px; }
 }
 @media screen and (max-width: 759px) { #dash-root .page, #dash-root .notes details { scroll-margin-top: calc(env(safe-area-inset-top) + 60px); } }
+
+/* Slaapkwaliteit */
+#dash-root .kwal { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 52px; align-items: center; gap: 12px; min-height: 46px; }
+#dash-root .kwal + .kwal { border-top: 1px solid var(--line); }
+#dash-root .kwal .icon { color: var(--muted); }
+#dash-root .kwal .number { text-align: right; }
+#dash-root .zones { display: grid; grid-template-columns: repeat(3, 20px); gap: 3px; }
+#dash-root .zones i { height: 4px; border-radius: 2px; background: var(--track); }
+#dash-root .card p.zoneuitleg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+#dash-root .zoneuitleg span { display: inline-flex; align-items: center; gap: 6px; }
+#dash-root .zoneuitleg i { width: 12px; height: 4px; border-radius: 2px; }
+#dash-root .card p.laagste { margin-top: 12px; }
+#dash-root .laagste:empty, #dash-root .bedhulp:empty { display: none; }
+#dash-root .bedhulp { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#dash-root #vanavond:has(.bedhulp:not(:empty)) .row, #dash-root #slaapritme:has(.bedhulp:not(:empty)) .plot { display: none; }
