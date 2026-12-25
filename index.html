@@ -66,7 +66,7 @@
   <a class="card insight" id="inzicht" href="#herstel"><span><strong class="card-title"><span data-draw="val" data-source="oordeelVandaag" data-field="kop" data-row="0">—</span></strong><span class="muted"><span data-draw="val" data-source="oordeelVandaag" data-field="feiten" data-row="0">—</span></span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a>
   <div class="tiles">
     <a class="card tile" id="tegel-monitor" href="#gezondheid"><span class="label">Health Monitor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span><span class="tile-body"><span class="badge" data-badge="monitor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-vink"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-let-op"/></svg></span><span><span class="label state" data-state="monitor"><span data-draw="val" data-source="monitor" data-field="stand" data-row="0">—</span></span><span class="muted"><span data-draw="val" data-source="monitor" data-field="binnen" data-row="0" data-fmt="d0">—</span> van <span data-draw="val" data-source="monitor" data-field="totaal" data-row="0" data-fmt="d0">—</span> normaal</span></span></span></a>
-    <a class="card tile" id="tegel-stress" href="#gezondheid"><span class="label">Stress <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span><span class="tile-body"><span class="badge plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stress"/></svg></span><span><span class="number"><span data-draw="val" data-source="gezondheid" data-field="latest" data-where="metric=STRESS_AVERAGE" data-fmt="d0">—</span></span><span class="muted">Daggemiddelde</span></span></span></a>
+    <a class="card tile" id="tegel-stress" href="#gezondheid"><span class="label">Stress <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span><span class="tile-body"><span class="badge plain"><span class="number"><span data-draw="val" data-source="gezondheid" data-field="latest" data-where="metric=STRESS_AVERAGE" data-fmt="d0">—</span></span></span><span><span class="label state" data-draw="stresstand" data-source="gezondheid">—</span><span class="muted">Daggemiddelde</span></span></span></a>
   </div>
 
   <div class="col-day">
@@ -124,8 +124,8 @@
         <span class="pace" data-draw="tempo" data-source="tempo"></span>
       </a>
       <section class="card" id="stress">
-        <div class="card-head"><h2 class="label">Stress</h2><span class="number"><span data-draw="val" data-source="gezondheid" data-field="latest" data-where="metric=STRESS_AVERAGE" data-fmt="d0">—</span> <small>/ 100</small></span></div>
-        <p class="muted">Gemiddelde van de gekozen dag. Garmin levert dit pas kort aan, dus er is nog geen normaal bereik.</p>
+        <div class="card-head"><h2 class="label">Stress</h2><span class="muted">Schaal van Garmin</span></div>
+        <div class="toeren" data-draw="meter" data-meter="stress" data-naam="Stress" data-source="gezondheid"></div>
       </section>
       <section class="card list" id="ritme-kort">
         <a class="row" href="#slaap"><span>Slaapritme<span class="muted">Regelmaat over 30 dagen, half jaar <span data-draw="val" data-source="regelmaat" data-field="half" data-row="0" data-fmt="d0">—</span></span></span><span class="number"><span data-draw="val" data-source="regelmaat" data-field="maand" data-row="0" data-fmt="d0">—</span> <small>/ 100</small></span></a>
@@ -198,6 +198,7 @@
       </div><p class="lead"><span data-draw="val" data-source="oordeelVandaag" data-field="zin" data-row="0">—</span></p></section>
     <div class="stack">
       <section class="card list" id="herstelbijdragen" data-draw="bijdrage" data-ids="HRV_LAST_NIGHT_AVG HR_REST SLEEP_DURATION SLEEP_SCORE" data-source="overzicht"></section>
+      <section class="card" id="herstelmeters"><div class="card-head"><h2 class="label">Tegenover je normaal</h2><span class="muted">7 dagen</span></div><div class="meters"><div><h3 class="label muted meternaam">HRV</h3><div class="toeren" data-draw="meter" data-meter="hrv" data-naam="HRV" data-source="normaal"></div></div><div><h3 class="label muted meternaam">Rusthartslag</h3><div class="toeren" data-draw="meter" data-meter="rust" data-naam="Rusthartslag" data-source="normaal"></div></div></div></section>
       <section class="card" id="herstelweek2">
         <div class="card-head"><h2 class="label">Herstel</h2><span class="muted">7 dagen</span></div>
         <div class="plot dash-skeleton" data-draw="herstelweek" data-source="herstelPerDag"></div>
@@ -223,6 +224,7 @@
       </div><p class="lead">Je belasting is <span data-draw="val" data-source="balans" data-field="oordeel" data-row="0">—</span>. Vorm <span data-draw="val" data-source="vorm" data-field="form" data-row="0" data-fmt="s1">—</span>.</p></section>
     <div class="stack">
       <section class="card list" id="belastingbijdragen" data-draw="bijdrage" data-ids="fitness TRAINING DAILY_STEPS VO2MAX" data-source="overzicht"></section>
+      <section class="card" id="vormmeter"><div class="card-head"><h2 class="label">Vorm</h2><span class="muted">Fitheid min vermoeidheid</span></div><div class="toeren" data-draw="meter" data-meter="vorm" data-naam="Vorm" data-source="vorm"></div></section>
       <section class="card" id="week">
         <div class="card-head"><h2 class="label">Trainingsminuten</h2><span class="muted"><span data-draw="val" data-source="dezeWeek" data-field="minuten" data-row="0" data-fmt="d0">—</span> min, doel 150 tot 300</span></div>
         <div class="plot dash-skeleton" data-draw="week" data-source="weekopbouw"></div>
@@ -267,5 +269,6 @@
 <script src="charts.js"></script>
 <script src="berekeningen.js"></script>
 <script src="dashboard.js"></script>
+<script src="meters.js"></script>
 </body>
 </html>

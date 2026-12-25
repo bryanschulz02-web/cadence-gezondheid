@@ -32,3 +32,38 @@ body { margin: 0; background: #101518; }
 #dash-root [hidden] { display: none !important; }
 /* Op een aanraakscherm blijft :hover hangen na een tik; alleen het open tabblad is wit */
 @media (hover: none) { #dash-root .app .tabs a:not([aria-current]) { color: var(--muted); } }
+
+/* Toerenteller */
+#dash-root .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#dash-root .toeren { position: relative; container-type: inline-size; max-width: 250px; margin: 0 auto; width: 100%; text-align: center; }
+#dash-root .toeren svg { display: block; width: 100%; height: auto; fill: none; }
+#dash-root .toeren .rand { stroke-width: 3.5; }
+#dash-root .toeren .gloed { stroke-width: 11; opacity: .2; }
+#dash-root .toeren .wijzer { stroke: var(--text); stroke-width: 5; stroke-linecap: round; }
+#dash-root .toeren .eind { font: 700 11px var(--font-numbers); fill: var(--muted); }
+#dash-root .toeren .midden { position: absolute; inset: 0 0 auto; height: 86cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5cqw; padding-top: 8cqw; }
+#dash-root .toeren .number { font-size: 22cqw; line-height: 1; }
+#dash-root .toeren .number small { font-size: 9cqw; }
+#dash-root .toeren .label { font-size: max(10px, 5.4cqw); line-height: 1.2; }
+#dash-root .toeren > p { margin: -8px 0 0; }
+#dash-root .toeren > p:only-child { margin: 0; }
+#dash-root .meternaam { margin: 0 0 6px; text-align: center; }
+#dash-root .badge .number { font-size: 15px; line-height: 1; color: inherit; }
+
+/* Zwevend menu op de iPhone, met Uitleg als losse knop ernaast */
+@media screen and (max-width: 759px) {
+  #dash-root .app .page { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  #dash-root .app .tabs { position: fixed; inset: auto 0 0; z-index: 4; max-width: 460px; margin: 0 auto; grid-template-columns: repeat(3, minmax(0, 1fr)) 60px; column-gap: 0; align-items: stretch;
+    padding: 26px 16px max(14px, env(safe-area-inset-bottom)); border: 0; background: none; pointer-events: none; isolation: isolate; }
+  #dash-root .app .tabs::before { content: ""; grid-area: 1 / 1 / 2 / 4; z-index: -1; }
+  #dash-root .app .tabs::before, #dash-root .app .tabs a:nth-child(4) { border-radius: 20px; background: color-mix(in srgb, var(--track) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+  #dash-root .app .tabs::after { content: ""; position: absolute; z-index: -2; inset: 0 -100vw; background: linear-gradient(transparent, var(--bg) 85%); }
+  #dash-root .app .tabs a { grid-row: 1; grid-column: auto; min-height: 60px; pointer-events: auto; }
+  #dash-root .app .tabs a:nth-child(1) { grid-column: 1; }
+  #dash-root .app .tabs a:nth-child(2) { grid-column: 2; }
+  #dash-root .app .tabs a:nth-child(3) { grid-column: 3; }
+  #dash-root .app .tabs a:nth-child(4) { grid-column: 4; margin-left: 0; font-size: 0; gap: 0; }
+  #dash-root .app .tabs a:nth-child(4) .icon { width: 26px; height: 26px; }
+  #dash-root .app .tabs::before { margin-right: 10px; }
+}
+@media screen and (max-width: 759px) { #dash-root .page, #dash-root .notes details { scroll-margin-top: calc(env(safe-area-inset-top) + 60px); } }
