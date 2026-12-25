@@ -1,0 +1,16 @@
+/* Alleen wat de losse app extra nodig heeft. Kleuren en fonts komen uit style.css. */
+html, body { margin: 0; background: #101518; }
+#dash-root .melding { margin: 0; padding: max(10px, env(safe-area-inset-top)) 16px 10px; background: var(--line); font-size: 13px; line-height: 18px; text-align: center; }
+#dash-root .instel { max-width: 520px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 16px 48px; }
+#dash-root .instel .card { margin-top: 14px; }
+#dash-root .instel p { margin: 6px 0 0; }
+#dash-root .instel .veld { display: block; margin-top: 16px; }
+#dash-root .instel .veld > span { display: block; margin-bottom: 6px; }
+#dash-root .instel input, #dash-root .instel select { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--track); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+#dash-root .instel input[type=file] { padding: 11px 12px; }
+#dash-root .instel .paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#dash-root .instel .fout { min-height: 20px; margin-top: 14px; color: var(--recovery-mid); }
+#dash-root .knop { width: 100%; min-height: 48px; margin-top: 10px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--line); color: var(--text); font: inherit; cursor: pointer; }
+#dash-root .knop.hoofd { background: var(--text); color: var(--bg); }
+#dash-root .knop:disabled { opacity: .5; }
+#dash-root [hidden] { display: none !important; }

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Cadence Gezondheid</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.openathlete.org; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101518">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gezondheid">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="dash-root">
+<p class="melding" id="melding" role="status" hidden></p>
+<main class="instel" id="instellingen" hidden>
+  <h1 class="section-title">Cadence Gezondheid</h1>
+  <p class="muted">Alles wat je hier invult, blijft op dit toestel.</p>
+  <form id="instelformulier" autocomplete="off">
+    <section class="card"><h2 class="label">OpenAthlete</h2>
+      <p class="muted">Maak in OpenAthlete bij Settings › AI agents een sleutel met Create a token. Kies alleen lezen.</p>
+      <label class="veld"><span>Leessleutel</span><input id="v-sleutel" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label></section>
+    <section class="card"><h2 class="label">Over jou</h2>
+      <div class="paar"><label class="veld"><span>Geboortemaand</span><select id="v-maand" required><option value="">Kies</option><option value="1">januari</option><option value="2">februari</option><option value="3">maart</option><option value="4">april</option><option value="5">mei</option><option value="6">juni</option><option value="7">juli</option><option value="8">augustus</option><option value="9">september</option><option value="10">oktober</option><option value="11">november</option><option value="12">december</option></select></label>
+      <label class="veld"><span>Geboortejaar</span><input id="v-jaar" type="number" inputmode="numeric" min="1930" max="2012" required></label></div>
+      <label class="veld"><span>Maximale hartslag (mag leeg)</span><input id="v-max" type="number" inputmode="numeric" min="120" max="230"></label>
+      <p class="muted">Leeg: dan geldt de waarde uit OpenAthlete. Lichaamsleeftijd rekent met normen voor mannen.</p></section>
+    <section class="card"><h2 class="label">Bed- en opstaantijden</h2>
+      <p class="muted" id="v-stand"></p><label class="veld"><span>Bestand (mag leeg)</span><input id="v-bestand" type="file" accept=".json,application/json"></label></section>
+    <p class="fout" id="v-fout" role="alert"></p>
+    <button class="knop hoofd" id="v-opslaan">Opslaan en ophalen</button>
+    <button type="button" class="knop" id="v-terug">Terug zonder opslaan</button>
+    <button type="button" class="knop" id="v-wis">Alles van dit toestel wissen</button>
+  </form>
+</main>
+<svg class="sprite" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z"/></symbol><symbol id="i-hart" viewBox="0 0 24 24"><path d="M12 20S4.5 15.6 4.5 10A4 4 0 0 1 12 8a4 4 0 0 1 7.5 2c0 5.6-7.5 10-7.5 10ZM8 12.5h2l1.2-2.3 1.7 4 1-1.7H16"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M4 17l5-6 4 3.5L20 7M15 7h5v5"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM12 11v5.5M12 7.6v.2"/></symbol><symbol id="i-links" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol><symbol id="i-rechts" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol><symbol id="i-ververs" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-4.9M19 3.8v4h-4"/></symbol><symbol id="i-vink" viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-8.5"/></symbol><symbol id="i-let-op" viewBox="0 0 24 24"><path d="M12 6.5v7M12 17v.2"/></symbol><symbol id="i-maan" viewBox="0 0 24 24"><path d="M19 14.5A8 8 0 0 1 9.5 5 8 8 0 1 0 19 14.5Z"/></symbol><symbol id="i-puls" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></symbol><symbol id="i-staven" viewBox="0 0 24 24"><path d="M5 19v-6M10 19V9M15 19v-8M20 19V5"/></symbol><symbol id="i-loop" viewBox="0 0 24 24"><path d="M14.5 6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2ZM6.5 11.5 10 8.2l3.8 1.6-2.6 4.4 3.3 2.6V21M10.6 15 8.6 18H5M14 10.6l2 2.2h3"/></symbol><symbol id="i-fiets" viewBox="0 0 24 24"><path d="M6 20a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM18 20a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM6 16.5 9.5 9H15l3 7.5M9.8 9l3.4 7.5M8 9h3M15 9l-1-3h2.5"/></symbol><symbol id="i-kracht" viewBox="0 0 24 24"><path d="M4 10v4M7 7.5v9M17 7.5v9M20 10v4M7 12h10"/></symbol><symbol id="i-zwem" viewBox="0 0 24 24"><path d="M3 17c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1M5 13.5 11 9 8.5 6.5 13 5M17.5 11.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4Z"/></symbol><symbol id="i-sport" viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM5.7 6.3c3.4 3.1 3.4 8.3 0 11.4M18.3 6.3c-3.4 3.1-3.4 8.3 0 11.4"/></symbol><symbol id="i-stappen" viewBox="0 0 24 24"><path d="M8.2 4c1.6 0 2.4 1.9 2.2 4.1-.2 1.8-1 2.7-2.2 2.7S6.2 9.7 6 7.9C5.8 5.8 6.6 4 8.2 4ZM6.7 13.2h3c0 1.6-.5 2.5-1.5 2.5s-1.5-.9-1.5-2.5ZM15.8 8c1.6 0 2.4 1.9 2.2 4.1-.2 1.8-1 2.7-2.2 2.7s-2-1.1-2.2-2.9C13.4 9.8 14.2 8 15.8 8ZM14.3 17.2h3c0 1.6-.5 2.5-1.5 2.5s-1.5-.9-1.5-2.5Z"/></symbol><symbol id="i-adem" viewBox="0 0 24 24"><path d="M4 9h9.5a2.5 2.5 0 1 0-2.4-3.2M4 13h13.5a2.5 2.5 0 1 1-2.4 3.2M4 17h7"/></symbol><symbol id="i-stress" viewBox="0 0 24 24"><path d="M13 3.5 6 13h5l-1 7.5L18 11h-5.5Z"/></symbol><symbol id="i-meter" viewBox="0 0 24 24"><path d="M5.5 17.5a8 8 0 1 1 13 0M12 13.5l3.5-4"/></symbol><symbol id="i-zand" viewBox="0 0 24 24"><path d="M7 4h10M7 20h10M8.5 4c0 4 7 4.5 7 8s-7 4-7 8M15.5 4c0 4-7 4.5-7 8s7 4 7 8"/></symbol><symbol id="i-klok" viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM12 7.5V12l3 2"/></symbol></svg>
+<div class="app" id="app">
+<div class="bar">
+  <a class="logo" href="#home" aria-label="Cadence, naar Home"><span aria-hidden="true"></span></a>
+  <div class="dates"><button type="button" class="tap" data-step="-1" aria-label="Vorige dag"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg></button><span class="label" data-draw="dag" data-source="halfjaar" aria-live="polite">—</span><button type="button" class="tap" data-step="1" aria-label="Volgende dag"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></button></div>
+  <button type="button" class="tap refresh" aria-label="Gegevens verversen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ververs"/></svg></button>
+</div>
+<nav class="tabs" aria-label="Menu">
+  <a href="#home" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+  <a href="#gezondheid"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hart"/></svg>Gezondheid</a>
+  <a href="#trends"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-trend"/></svg>Trends</a>
+  <a href="#uitleg"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>Uitleg</a>
+</nav>
+
+<section class="page home" id="home" tabindex="-1">
+  <h1 class="sr">Overzicht van je dag</h1>
+  <div class="dials" id="meters">
+    <a class="dial" href="#slaap"><span class="ring" data-ring="slaap" style="--value: 0; --color: transparent"><svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg><span class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=slaap" data-fmt="d0">—</span><small>%</small></span></span></span><span class="label">Slaap<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span></a>
+    <a class="dial" href="#herstel"><span class="ring" data-ring="herstel" style="--value: 0; --color: transparent"><svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg><span class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=herstel" data-fmt="d0">—</span><small>%</small></span></span></span><span class="label">Herstel<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span></a>
+    <a class="dial" href="#belasting"><span class="ring" data-ring="belasting" style="--value: 0; --color: transparent"><svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg><span class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=belasting" data-fmt="d0">—</span><small>%</small></span></span></span><span class="label">Belasting<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span></a>
+  </div>
+  <a class="card insight" id="inzicht" href="#herstel"><span><strong class="card-title"><span data-draw="val" data-source="oordeelVandaag" data-field="kop" data-row="0">—</span></strong><span class="muted"><span data-draw="val" data-source="oordeelVandaag" data-field="feiten" data-row="0">—</span></span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a>
+  <div class="tiles">
+    <a class="card tile" id="tegel-monitor" href="#gezondheid"><span class="label">Health Monitor <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span><span class="tile-body"><span class="badge" data-badge="monitor"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-vink"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-let-op"/></svg></span><span><span class="label state" data-state="monitor"><span data-draw="val" data-source="monitor" data-field="stand" data-row="0">—</span></span><span class="muted"><span data-draw="val" data-source="monitor" data-field="binnen" data-row="0" data-fmt="d0">—</span> van <span data-draw="val" data-source="monitor" data-field="totaal" data-row="0" data-fmt="d0">—</span> normaal</span></span></span></a>
+    <a class="card tile" id="tegel-stress" href="#gezondheid"><span class="label">Stress <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span><span class="tile-body"><span class="badge plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-stress"/></svg></span><span><span class="number"><span data-draw="val" data-source="gezondheid" data-field="latest" data-where="metric=STRESS_AVERAGE" data-fmt="d0">—</span></span><span class="muted">Daggemiddelde</span></span></span></a>
+  </div>
+
+  <div class="col-day">
+    <h2 class="section-title">Mijn dag</h2>
+    <section class="card" id="activiteiten">
+      <div class="card-head"><h3 class="label">Activiteiten</h3><a class="more" href="#belasting">Alles <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+      <div class="pills" data-draw="vandaag" data-source="activiteitenLijst laatsteNacht"></div>
+    </section>
+    <section class="card" id="vanavond">
+      <div class="card-head"><h3 class="label">Vanavond</h3></div>
+      <div class="row action"><span>Naar bed<span class="muted">Voor 8 uur slaap, opstaan om <span data-draw="val" data-source="vanavond" data-field="op" data-row="0">—</span></span></span><span class="number"><span data-draw="val" data-source="vanavond" data-field="bed" data-row="0">—</span></span></div>
+    </section>
+    <h2 class="section-title">Mijn plan</h2>
+    <section class="card" id="plan">
+      <div class="card-head"><h3 class="label">Deze week</h3></div>
+      <div class="goals">
+        <div class="goal"><span>Training</span><span class="number"><span data-draw="val" data-source="plan" data-field="nu" data-where="id=training" data-fmt="d0">—</span> <small>/ <span data-draw="val" data-source="plan" data-field="doel" data-where="id=training" data-fmt="d0">—</span> min</small></span><span class="meter" data-goal="training" style="--color: var(--strain)"></span></div>
+        <div class="goal"><span>7 uur slaap</span><span class="number"><span data-draw="val" data-source="plan" data-field="nu" data-where="id=slaap" data-fmt="d0">—</span> <small>/ <span data-draw="val" data-source="plan" data-field="doel" data-where="id=slaap" data-fmt="d0">—</span> nachten</small></span><span class="meter" data-goal="slaap" style="--color: var(--sleep)"></span></div>
+        <div class="goal"><span>8.000 stappen</span><span class="number"><span data-draw="val" data-source="plan" data-field="nu" data-where="id=stappen" data-fmt="d0">—</span> <small>/ <span data-draw="val" data-source="plan" data-field="doel" data-where="id=stappen" data-fmt="d0">—</span> dagen</small></span><span class="meter" data-goal="stappen" style="--color: var(--recovery)"></span></div>
+      </div>
+    </section>
+  </div>
+  <div class="col-dash">
+    <h2 class="section-title">Mijn dashboard</h2>
+    <section class="card list" id="mijn-dashboard" data-draw="overzicht" data-source="overzicht"></section>
+  </div>
+  <div class="col-week">
+    <h2 class="section-title">Laatste 7 dagen</h2>
+    <section class="card" id="herstel-week">
+      <div class="card-head"><h3 class="label">Herstel</h3><a class="more" href="#herstel">Meer <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+      <div class="plot dash-skeleton" data-draw="herstelweek" data-source="herstelPerDag"></div>
+    </section>
+    <section class="card" id="belasting-week">
+      <div class="card-head"><h3 class="label">Belasting</h3><a class="more" href="#belasting">Meer <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+      <div class="plot dash-skeleton" data-draw="belastingweek" data-source="belastingTot"></div>
+    </section>
+  </div>
+</section>
+
+<section class="page" id="gezondheid" tabindex="-1" hidden>
+  <h1 class="sr">Gezondheid</h1>
+  <div class="two">
+    <section class="card" id="health-monitor">
+      <div class="card-head"><h2 class="label">Health Monitor</h2><span class="label state" data-state="monitor"><span data-draw="val" data-source="monitor" data-field="stand" data-row="0">—</span></span></div>
+      <div class="vitals" data-draw="vitals" data-source="normaal"></div>
+      <p class="muted foot">Gemiddelde van 7 dagen. De lichte band is je normale bereik van het afgelopen half jaar.</p>
+    </section>
+    <div class="stack">
+      <a class="card span" id="healthspan" href="#leeftijd">
+        <span class="card-head"><span class="label">Lichaamsleeftijd</span><span class="more">Meer <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></span></span>
+        <span class="span-body"><div class="ring" data-ring="leeftijd" style="--value: 0; --color: transparent">
+        <svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg>
+        <div class="content"><span class="number"><span data-draw="val" data-source="lichaamsleeftijd" data-field="leeftijd" data-row="0" data-fmt="d1">—</span></span><span class="label">Jaar</span></div>
+      </div><span><span class="card-title"><span data-draw="val" data-source="lichaamsleeftijd" data-field="verschil" data-row="0" data-fmt="d1">—</span> jaar <span data-draw="val" data-source="lichaamsleeftijd" data-field="richting" data-row="0">—</span></span><span class="muted">Dan je echte leeftijd van <span data-draw="val" data-source="lichaamsleeftijd" data-field="echt" data-row="0" data-fmt="d0">—</span></span></span></span>
+        <span class="pace" data-draw="tempo" data-source="tempo"></span>
+      </a>
+      <section class="card" id="stress">
+        <div class="card-head"><h2 class="label">Stress</h2><span class="number"><span data-draw="val" data-source="gezondheid" data-field="latest" data-where="metric=STRESS_AVERAGE" data-fmt="d0">—</span> <small>/ 100</small></span></div>
+        <p class="muted">Gemiddelde van de gekozen dag. Garmin levert dit pas kort aan, dus er is nog geen normaal bereik.</p>
+      </section>
+      <section class="card list" id="ritme-kort">
+        <a class="row" href="#slaap"><span>Slaapritme<span class="muted">Regelmaat over 30 dagen, half jaar <span data-draw="val" data-source="regelmaat" data-field="half" data-row="0" data-fmt="d0">—</span></span></span><span class="number"><span data-draw="val" data-source="regelmaat" data-field="maand" data-row="0" data-fmt="d0">—</span> <small>/ 100</small></span></a>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="trends" tabindex="-1" hidden>
+  <h1 class="sr">Trends</h1>
+  <div class="trend-layout">
+    <div class="chips" role="group" aria-label="Meting" data-keuze="metric">
+      <button type="button" data-metric="HRV_LAST_NIGHT_AVG" aria-pressed="true">HRV</button><button type="button" data-metric="HR_REST" aria-pressed="false">Rusthartslag</button><button type="button" data-metric="herstel" aria-pressed="false">Herstel</button><button type="button" data-metric="SLEEP_DURATION" aria-pressed="false">Slaapduur</button><button type="button" data-metric="SLEEP_SCORE" aria-pressed="false">Slaapscore</button><button type="button" data-metric="rem" aria-pressed="false">REM-slaap</button><button type="button" data-metric="diep" aria-pressed="false">Diepe slaap</button><button type="button" data-metric="fitness" aria-pressed="false">Fitheid</button><button type="button" data-metric="fatigue" aria-pressed="false">Vermoeidheid</button><button type="button" data-metric="form" aria-pressed="false">Vorm</button><button type="button" data-metric="load" aria-pressed="false">Belasting</button><button type="button" data-metric="DAILY_STEPS" aria-pressed="false">Stappen</button><button type="button" data-metric="VO2MAX" aria-pressed="false">VO2max</button>
+    </div>
+    <section class="card trend" id="trendkaart">
+      <div class="trend-head"><div><h2 class="label" data-draw="trendnaam">—</h2><p class="number big" data-draw="trendwaarde" data-source="halfjaarTot belastingTot">—</p><p class="muted" data-draw="trendsub">—</p></div>
+        <div class="segment" role="group" aria-label="Periode"><button type="button" data-period="7" aria-pressed="false">Week</button><button type="button" data-period="30" aria-pressed="true">Maand</button><button type="button" data-period="180" aria-pressed="false">Half jaar</button></div></div>
+      <div class="plot tall dash-skeleton" data-draw="trendlijn" data-source="halfjaarTot belastingTot nachten herstelPerDag"></div>
+      <div class="stats" data-draw="trendcijfers"></div>
+    </section>
+  </div>
+</section>
+
+<section class="page" id="uitleg" tabindex="-1" hidden>
+  <h1 class="sr">Uitleg</h1>
+  <div class="notes">
+    <details class="card" id="u-herstel" open><summary class="label">Herstel</summary><p class="muted">Je HRV van 7 dagen als percentage van het half jaar ervoor. Op 100% zit je precies op je normaal. Groen is vanaf 95%, geel vanaf 85% en daaronder rood. Die grenzen zijn een vuistregel, geen medisch oordeel.</p></details>
+    <details class="card" id="u-belasting" open><summary class="label">Belasting</summary><p class="muted">Je vermoeidheid als deel van je fitheid. Boven 100% train je recent zwaarder dan je gewend bent. Fitheid is het langlopende gemiddelde van je trainingsbelasting, vermoeidheid het korte. Vorm is fitheid min vermoeidheid: tussen -20 en +25 noemt OpenAthlete in balans.</p></details>
+    <details class="card" id="u-slaap" open><summary class="label">Slaap</summary><p class="muted">De ring is de slaapscore van Garmin. Slaapritme laat zien hoe gelijk je slaaptijden van dag tot dag zijn: bij 100 slaap je elke dag op dezelfde tijden. Dutjes en wakker liggen tellen niet mee.</p></details>
+    <details class="card" id="u-normaal" open><summary class="label">Normaal bereik</summary><p class="muted">Het gemiddelde van je half jaar, plus of min de gewone schommeling (één standaardafwijking). Pas als je gemiddelde van 7 dagen daarbuiten valt, kleurt een pijl.</p></details>
+    <details class="card" id="u-leeftijd" open><summary class="label">Lichaamsleeftijd en tempo</summary>
+      <p class="muted">Eigen schatting met de rekenwijze van WHOOP: 10 × ln(sterfterisico) per meting, met openbare cijfers. De leeftijd vergelijkt je half jaar met een gezonde norm voor mannen van jouw leeftijd. Het tempo vergelijkt je laatste 30 dagen met je eigen half jaar.</p>
+      <p class="muted">WHOOP gebruikt negen metingen, hier zijn het er <span data-draw="val" data-source="tempo" data-field="aantal" data-row="0" data-fmt="d0">—</span>. Kracht en spiermassa tellen niet mee. Training, rusthartslag en VO2max overlappen, dus de effecten zijn niet op te tellen en de schatting slaat eerder te ver uit. Geen medische meting. Uitleg van <a href="https://support.whoop.com/s/article/Healthspan-WHOOP-Age-Pace-of-Aging-Guide" target="_blank" rel="noopener">WHOOP</a>.</p></details>
+    <details class="card" id="u-data" open><summary class="label">Gegevens</summary><p class="muted">Alles komt live uit OpenAthlete, behalve je bed- en opstaantijden: die levert OpenAthlete niet. Die komen uit het bestand dat je bij Instellingen kiest, en verdwijnen als het bestand meer dan een week achterloopt. Je sleutel en cijfers staan alleen op dit toestel. Trainingen die binnen 10 minuten van elkaar starten, tellen als één training. Zware minuten tellen dubbel, zoals in de beweegrichtlijn.</p><button type="button" class="knop" data-instellen>Instellingen</button></details>
+  </div>
+</section>
+
+<section class="page detail" id="slaap" tabindex="-1" hidden>
+  <header class="sub"><a class="tap" href="#home" data-back aria-label="Terug"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg></a><h1 class="label">Slaap</h1><a class="tap" href="#uitleg" data-open="u-slaap" aria-label="Uitleg over slaap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></a></header>
+  <div class="layout">
+    <section class="summary"><div class="ring" data-ring="slaap" style="--value: 0; --color: transparent">
+        <svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg>
+        <div class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=slaap" data-fmt="d0">—</span><small>%</small></span><span class="label">Slaap</span></div>
+      </div><p class="lead"><span data-draw="val" data-source="laatsteNacht" data-field="zin" data-row="0">—</span></p></section>
+    <div class="stack">
+      <section class="card" id="slaapfases">
+        <div class="card-head"><h2 class="label"><span data-draw="val" data-source="laatsteNacht" data-field="kop" data-row="0">—</span></h2><span class="muted"><span data-draw="val" data-source="laatsteNacht" data-field="tijden" data-row="0">—</span></span></div>
+        <div class="phases" data-draw="fasebalk" data-source="laatsteNacht"></div>
+        <div class="legend"><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="rem" data-row="0">—</span></span><span class="muted" style="--color: var(--rem)">REM</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="licht" data-row="0">—</span></span><span class="muted" style="--color: var(--light)">Licht</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="diep" data-row="0">—</span></span><span class="muted" style="--color: var(--deep)">Diep</span></span></div>
+      </section>
+      <section class="card list" id="slaapbijdragen" data-draw="bijdrage" data-ids="SLEEP_DURATION SLEEP_SCORE rem diep REGELMAAT" data-source="overzicht"></section>
+      <section class="card" id="slaapritme">
+        <div class="card-head"><h2 class="label">Bed- en opstaantijd</h2><span class="muted">7 nachten</span></div>
+        <div class="plot dash-skeleton" data-draw="ritme" data-source="slaaptijden"></div>
+      </section>
+      <section class="card" id="slaapmaand">
+        <div class="card-head"><h2 class="label">Slaapduur</h2><a class="more" href="#trends" data-trend="SLEEP_DURATION">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+        <div class="plot dash-skeleton" data-draw="mini" data-metric="SLEEP_DURATION" data-days="30" data-source="halfjaarTot"></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="page detail" id="herstel" tabindex="-1" hidden>
+  <header class="sub"><a class="tap" href="#home" data-back aria-label="Terug"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg></a><h1 class="label">Herstel</h1><a class="tap" href="#uitleg" data-open="u-herstel" aria-label="Uitleg over herstel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></a></header>
+  <div class="layout">
+    <section class="summary"><div class="ring" data-ring="herstel" style="--value: 0; --color: transparent">
+        <svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg>
+        <div class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=herstel" data-fmt="d0">—</span><small>%</small></span><span class="label">Herstel</span></div>
+      </div><p class="lead"><span data-draw="val" data-source="oordeelVandaag" data-field="zin" data-row="0">—</span></p></section>
+    <div class="stack">
+      <section class="card list" id="herstelbijdragen" data-draw="bijdrage" data-ids="HRV_LAST_NIGHT_AVG HR_REST SLEEP_DURATION SLEEP_SCORE" data-source="overzicht"></section>
+      <section class="card" id="herstelweek2">
+        <div class="card-head"><h2 class="label">Herstel</h2><span class="muted">7 dagen</span></div>
+        <div class="plot dash-skeleton" data-draw="herstelweek" data-source="herstelPerDag"></div>
+      </section>
+      <section class="card" id="hrv-verloop">
+        <div class="card-head"><h2 class="label">HRV, half jaar</h2><a class="more" href="#trends" data-trend="HRV_LAST_NIGHT_AVG">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+        <div class="plot dash-skeleton" data-draw="mini" data-metric="HRV_LAST_NIGHT_AVG" data-days="180" data-source="perWeek"></div>
+      </section>
+      <section class="card" id="rust-verloop">
+        <div class="card-head"><h2 class="label">Rusthartslag, half jaar</h2><a class="more" href="#trends" data-trend="HR_REST">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+        <div class="plot dash-skeleton" data-draw="mini" data-metric="HR_REST" data-days="180" data-source="perWeek"></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="page detail" id="belasting" tabindex="-1" hidden>
+  <header class="sub"><a class="tap" href="#home" data-back aria-label="Terug"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg></a><h1 class="label">Belasting</h1><a class="tap" href="#uitleg" data-open="u-belasting" aria-label="Uitleg over belasting"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></a></header>
+  <div class="layout">
+    <section class="summary"><div class="ring" data-ring="belasting" style="--value: 0; --color: transparent">
+        <svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg>
+        <div class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=belasting" data-fmt="d0">—</span><small>%</small></span><span class="label">Belasting</span></div>
+      </div><p class="lead">Je belasting is <span data-draw="val" data-source="balans" data-field="oordeel" data-row="0">—</span>. Vorm <span data-draw="val" data-source="vorm" data-field="form" data-row="0" data-fmt="s1">—</span>.</p></section>
+    <div class="stack">
+      <section class="card list" id="belastingbijdragen" data-draw="bijdrage" data-ids="fitness TRAINING DAILY_STEPS VO2MAX" data-source="overzicht"></section>
+      <section class="card" id="week">
+        <div class="card-head"><h2 class="label">Trainingsminuten</h2><span class="muted"><span data-draw="val" data-source="dezeWeek" data-field="minuten" data-row="0" data-fmt="d0">—</span> min, doel 150 tot 300</span></div>
+        <div class="plot dash-skeleton" data-draw="week" data-source="weekopbouw"></div>
+      </section>
+      <section class="card" id="fitheid">
+        <div class="card-head"><h2 class="label">Fitheid, 12 weken</h2><a class="more" href="#trends" data-trend="fitness">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+        <div class="plot dash-skeleton" data-draw="mini" data-metric="fitness" data-days="180" data-source="belastingTot"></div>
+      </section>
+      <section class="card" id="belasting7">
+        <div class="card-head"><h2 class="label">Belasting per dag</h2><span class="muted">Deze week <span data-draw="val" data-source="vorm" data-field="dezeWeek" data-row="0" data-fmt="d0">—</span>, vorige <span data-draw="val" data-source="vorm" data-field="vorigeWeek" data-row="0" data-fmt="d0">—</span></span></div>
+        <div class="plot dash-skeleton" data-draw="belastingweek" data-source="belastingTot"></div>
+      </section>
+      <section class="card wide" id="trainingen">
+        <div class="card-head"><h2 class="label">Laatste trainingen</h2><span class="muted">Links de belasting</span></div>
+        <div class="pills" data-draw="trainingen" data-source="activiteitenLijst"></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section class="page detail" id="leeftijd" tabindex="-1" hidden>
+  <header class="sub"><a class="tap" href="#gezondheid" data-back aria-label="Terug"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg></a><h1 class="label">Lichaamsleeftijd</h1><a class="tap" href="#uitleg" data-open="u-leeftijd" aria-label="Uitleg over lichaamsleeftijd"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></a></header>
+  <div class="layout">
+    <section class="summary"><div class="ring" data-ring="leeftijd" style="--value: 0; --color: transparent">
+        <svg aria-hidden="true" viewBox="0 0 180 180"><circle class="bg" cx="90" cy="90" r="84"/><circle class="fg" cx="90" cy="90" r="84" pathLength="100"/></svg>
+        <div class="content"><span class="number"><span data-draw="val" data-source="lichaamsleeftijd" data-field="leeftijd" data-row="0" data-fmt="d1">—</span></span><span class="label">Jaar</span></div>
+      </div><p class="lead"><span data-draw="val" data-source="lichaamsleeftijd" data-field="verschil" data-row="0" data-fmt="d1">—</span> jaar <span data-draw="val" data-source="lichaamsleeftijd" data-field="richting" data-row="0">—</span> dan je echte leeftijd van <span data-draw="val" data-source="lichaamsleeftijd" data-field="echt" data-row="0" data-fmt="d0">—</span>.</p></section>
+    <div class="stack">
+      <section class="card" id="tempokaart"><div class="card-head"><h2 class="label">Tempo</h2><span class="muted"><span data-draw="val" data-source="tempo" data-field="oordeel" data-row="0">—</span></span></div><div class="pace" data-draw="tempo" data-source="tempo"></div></section>
+      <section class="card" id="vertragen"><div class="card-head"><h2 class="label">Zo vertraag je het</h2><span class="muted">Effect op je tempo</span></div><div class="flat" data-draw="versnellers" data-source="versnellers"></div></section>
+      <section class="card" id="normen"><div class="card-head"><h2 class="label">Tegenover de norm</h2><span class="muted">Half jaar</span></div><div class="flat" data-draw="normen" data-source="leeftijdseffect"></div></section>
+      <section class="card" id="vo2-verloop">
+        <div class="card-head"><h2 class="label">VO2max, half jaar</h2><a class="more" href="#trends" data-trend="VO2MAX">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+        <div class="plot dash-skeleton" data-draw="mini" data-metric="VO2MAX" data-days="180" data-source="perWeek"></div>
+      </section>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+<script src="host.js"></script>
+<script src="charts.js"></script>
+<script src="berekeningen.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>
