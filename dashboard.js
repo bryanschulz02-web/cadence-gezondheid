@@ -145,10 +145,10 @@ const line = (el, {dates, values, naam, eenheid = '', fmt = 'd0', span = 0, week
   probe(el, f, pts.map((q) => q[0]), (i) => [(weekly ? 'Week van ' : '') + when(dates[i]), F[fmt].format(values[i]) + (eenheid ? ' ' + eenheid : '')]);
 };
 // Staven van onder naar boven, of zwevend tussen twee waarden
-const bars = (el, {items, guides, text, label, flip = false, tip}) => {
+const bars = (el, {items, guides, text, label, flip = false, tip, breed = 26}) => {
   const f = frame(el, label, guides, text), lo = Math.min(...guides), hi = Math.max(...guides), y = (v) => { const q = (v - lo) / (hi - lo); return flip ? f.top + q * (f.bottom - f.top) : f.bottom - q * (f.bottom - f.top); };
   guides.forEach((g) => f.svg.append(s('path', {class: 'grid', d: `M${f.left} ${y(g)}H${f.right}`}), s('text', {class: 'axis', x: 0, y: y(g) + 3.5}, text(g))));
-  const slot = (f.right - f.left) / items.length, w = Math.min(26, slot * 0.52), xs = items.map((_, i) => f.left + slot * (i + 0.5));
+  const slot = (f.right - f.left) / items.length, w = Math.min(breed, slot * 0.52), xs = items.map((_, i) => f.left + slot * (i + 0.5));
   items.forEach((it, i) => {
     if (it.to != null) { const a = y(it.from), b = y(it.to), top = Math.min(a, b), H = Math.max(2, Math.abs(a - b)); f.svg.append(s('rect', {x: xs[i] - w / 2, y: top, width: w, height: H, rx: Math.min(4, H / 2), style: `fill: ${it.color}`})); if (it.value) f.svg.append(s('text', {class: 'value', x: xs[i], y: top - 6, 'text-anchor': 'middle'}, it.value)); }
     f.svg.append(s('text', {class: i === items.length - 1 ? 'now' : '', x: xs[i], y: f.H - 6, 'text-anchor': 'middle'}, it.label));
@@ -388,6 +388,12 @@ dash.calc('slaapkwaliteit', {
     return h('div', 'kwal', icon(ic), h('span', 'label', naam), vak, h('span', 'number', r.id === 'uren' ? duur(Math.round(r.waarde * 60)) : r.id === 'ritme' ? show(r.waarde, 'd0') : r.waarde + '%'));
   }, 'Nog te weinig data.'));
   dash.draw('wakker', (el) => { const v = first('slaapkwaliteit', 'id', 'wakker')?.waarde; el.textContent = v == null ? '—' : duur(v); });
+  // Pc: de fases van de laatste nacht als staven, in uren
+  dash.draw('fasestaven', (el) => {
+    const r = rows('laatsteNacht')[0], min = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; }, w = first('slaapkwaliteit', 'id', 'wakker')?.waarde;
+    const items = r?.rem ? [['Wakker', w, '--awake'], ['REM', min(r.rem), '--rem'], ['Licht', min(r.licht), '--light'], ['Diep', min(r.diep), '--deep']].filter((q) => q[1] != null).map(([label, m, c]) => ({label, from: 0, to: m / 60, color: `var(${c})`, value: duur(m)})) : [];
+    chart(el, ['slaapkwaliteit'], () => items.length > 0, () => { const top = Math.max(2, Math.ceil(Math.max(...items.map((q) => q.to)) / 2) * 2); bars(el, {items, breed: 64, guides: [top, top / 2, 0], text: (g) => g + 'u', label: 'Slaapfases: ' + items.map((q) => q.label + ' ' + q.value).join(', '), tip: (q) => [q.label, q.value]}); });
+  });
   dash.draw('laagste', (el) => { const r = first('slaapkwaliteit', 'id', 'hartslag'); el.textContent = r?.waarde ? `Laagste hartslag ${show(r.waarde, 'd0')}${r.tijd ? ' om ' + r.tijd : ''}` : ''; });
   dash.draw('fasebalk', (el) => {
     const r = rows('laatsteNacht')[0], min = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; }, w = first('slaapkwaliteit', 'id', 'wakker')?.waarde;

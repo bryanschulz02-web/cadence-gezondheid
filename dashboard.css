@@ -218,13 +218,46 @@
 #dash-root .col-day {grid-area: 4 / 1;}
 #dash-root .col-dash {grid-area: 4 / 2;}
 #dash-root .col-week {grid-area: 4 / 3;}
-#dash-root .app .layout {grid-template-columns: 320px minmax(0, 1fr); gap: 48px;}
-#dash-root .detail .stack {display: block; columns: 2; column-gap: 14px;}
-#dash-root .detail .stack > * {break-inside: avoid; margin: 0 0 14px;}
-#dash-root .detail .stack .wide {column-span: all;}
-#dash-root .wide .pills {grid-template-columns: repeat(2, minmax(0, 1fr));}
+#dash-root .app .layout {grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; align-items: stretch;}
+#dash-root .detail .stack {display: contents;}
+#dash-root .detail .stack > *, #dash-root .app .detail .summary {margin: 0; display: flex; flex-direction: column; order: 2;}
+#dash-root .app .detail .summary {position: static; order: 0; align-self: stretch; align-items: center; justify-content: center; gap: 18px; padding: 24px; border-radius: 12px; background: var(--card);}
+#dash-root .detail .ring {--size: clamp(210px, 17vw, 270px);}
+#dash-root .app .detail .summary .lead {max-width: 34ch; margin: 0; font-size: 16px; line-height: 23px;}
+#dash-root #slaapkwaliteit, #dash-root #herstelmeters, #dash-root #vormmeter, #dash-root #vertragen {order: 1;}
+#dash-root #slaapbijdragen, #dash-root #herstelbijdragen, #dash-root #belastingbijdragen, #dash-root #normen {order: 1; justify-content: space-evenly;}
+#dash-root #herstelmeters .meters, #dash-root #vormmeter .toeren {margin-block: auto;}
+#dash-root .app #vormmeter .toeren {max-width: 320px;}
+#dash-root #slaapkwaliteit > div[data-draw], #dash-root #vertragen .flat, #dash-root #normen .flat {flex: 1; display: flex; flex-direction: column; justify-content: space-evenly;}
+#dash-root .detail .plot {height: 230px;}
+#dash-root .app #week .plot {height: auto; margin-block: auto;}
+#dash-root #slaapfases .phases, #dash-root #slaapfases .legend {display: none;}
+#dash-root .app .list[data-titel]::before {content: attr(data-titel); font-size: 12px; line-height: 16px; color: var(--muted);}
+#dash-root .detail .stack .wide {grid-column: 1 / -1; order: 3;}
+#dash-root .wide .pills {grid-template-columns: repeat(3, minmax(0, 1fr));}
+#dash-root #tempokaart .pace {margin-block: auto;}
+#dash-root .app #vo2-verloop .plot {height: 180px;}
+#dash-root #leeftijd .layout {grid-template-columns: repeat(6, minmax(0, 1fr));}
+#dash-root #leeftijd .layout > .summary, #dash-root #vertragen, #dash-root #normen {grid-column: span 2;}
+#dash-root #tempokaart {grid-column: span 2;}
+#dash-root #vo2-verloop {grid-column: span 4;}
+#dash-root .app .metric .label, #dash-root .app .kwal .label {font-size: 12px;}
+#dash-root .app .detail .muted, #dash-root #gezondheid .muted, #dash-root #uitleg .muted {font-size: 13px; line-height: 18px;}
 #dash-root .trend-layout {grid-template-columns: 200px minmax(0, 1fr); gap: 32px;}
-#dash-root .two {gap: 20px;}
+#dash-root .two {grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; align-items: stretch;}
+#dash-root .two > div {display: contents;}
+#dash-root .two .card {margin: 0; display: flex; flex-direction: column;}
+#dash-root #health-monitor {grid-row: 1 / span 2;}
+#dash-root #health-monitor .vitals {flex: 1; align-content: space-between;}
+#dash-root .app #ritme-kort {display: none;}
+#dash-root #ritme-pc {grid-column: 2 / -1;}
+#dash-root #ritme-pc .plot {height: clamp(210px, 26vh, 320px);}
+#dash-root #healthspan {justify-content: space-between;}
+#dash-root #healthspan .ring {--size: 150px;}
+#dash-root #stress .toeren {margin-block: auto;}
+#dash-root .app #stress .toeren {max-width: 320px;}
+#dash-root .notes {grid-template-columns: repeat(3, minmax(0, 1fr));}
+#dash-root .plot.tall {height: clamp(320px, 50vh, 620px);}
 }
 @media (min-width: 1500px) {
 #dash-root .app {padding-inline: max(32px, calc((100% - 1480px) / 2));}
@@ -233,8 +266,11 @@
 #dash-root .dial .ring {--size: min(100%, 220px);}
 #dash-root .app .meterrij .toeren {max-width: 230px;}
 #dash-root .plot {height: 180px;}
-#dash-root .detail .stack, #dash-root .app .layout {column-gap: 20px;}
-#dash-root .two {gap: 24px;}
+#dash-root .app .layout, #dash-root .two {gap: 20px 24px;}
+#dash-root .detail .plot {height: clamp(240px, 27vh, 340px);}
+}
+@media (min-width: 2100px) {
+#dash-root .app {padding-inline: calc((100% - 1840px) / 2);}
 }
 @media (prefers-reduced-motion: reduce) {
 #dash-root .app .ring .fg {transition: none;}

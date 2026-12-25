@@ -141,6 +141,10 @@
       <section class="card list" id="ritme-kort">
         <a class="row" href="#slaap"><span>Slaapritme<span class="muted">Regelmaat over 30 dagen, half jaar <span data-draw="val" data-source="regelmaat" data-field="half" data-row="0" data-fmt="d0">—</span></span></span><span class="number"><span data-draw="val" data-source="regelmaat" data-field="maand" data-row="0" data-fmt="d0">—</span> <small>/ 100</small></span></a>
       </section>
+      <section class="card alleen-pc" id="ritme-pc">
+        <div class="card-head"><h2 class="label">Slaapritme</h2><a class="more" href="#slaap"><span data-draw="val" data-source="regelmaat" data-field="maand" data-row="0" data-fmt="d0">—</span> van 100, half jaar <span data-draw="val" data-source="regelmaat" data-field="half" data-row="0" data-fmt="d0">—</span> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+        <div class="plot" data-draw="ritme" data-source="slaaptijden"></div>
+      </section>
     </div>
   </div>
 </section>
@@ -184,6 +188,7 @@
     <div class="stack">
       <section class="card" id="slaapfases">
         <div class="card-head"><h2 class="label"><span data-draw="val" data-source="laatsteNacht" data-field="kop" data-row="0">—</span></h2><span class="muted"><span data-draw="val" data-source="laatsteNacht" data-field="tijden" data-row="0">—</span></span></div>
+        <div class="plot alleen-pc" data-draw="fasestaven" data-source="slaapkwaliteit"></div>
         <div class="slaapgrafiek" data-draw="slaapgrafiek" data-source="laatsteNacht"></div><div class="phases" data-draw="fasebalk" data-source="laatsteNacht"></div>
         <div class="legend"><span><span class="number" data-draw="wakker" data-source="slaapkwaliteit">—</span><span class="muted" style="--color: var(--awake)">Wakker</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="rem" data-row="0">—</span></span><span class="muted" style="--color: var(--rem)">REM</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="licht" data-row="0">—</span></span><span class="muted" style="--color: var(--light)">Licht</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="diep" data-row="0">—</span></span><span class="muted" style="--color: var(--deep)">Diep</span></span></div>
       <p class="muted plakregel" data-draw="slaapcheck" data-source="laatsteNacht"></p><p class="muted plakregel" data-draw="plakstand" data-source="laatsteNacht" role="status"></p><button type="button" class="knop" id="plakknop">Plak mijn nacht</button><label class="plakvak" id="plakvak"><span class="muted">Houd je vinger in dit vak en kies Plak</span><textarea id="plakveld" autocomplete="off" spellcheck="false"></textarea></label></section>
@@ -193,7 +198,7 @@
         <p class="muted zoneuitleg"><span><i style="background: var(--oranje)"></i>Laag</span><span><i style="background: var(--muted)"></i>Voldoende</span><span><i style="background: var(--action)"></i>Goed</span></p>
         <p class="muted laagste" data-draw="laagste" data-source="slaapkwaliteit"></p>
       </section>
-      <section class="card list" id="slaapbijdragen" data-draw="bijdrage" data-ids="SLEEP_DURATION SLEEP_SCORE rem diep REGELMAAT" data-source="overzicht"></section>
+      <section class="card list" id="slaapbijdragen" data-titel="7 dagen, met half jaar eronder" data-draw="bijdrage" data-ids="SLEEP_DURATION SLEEP_SCORE rem diep REGELMAAT" data-source="overzicht"></section>
       <section class="card" id="slaapritme">
         <div class="card-head"><h2 class="label">Bed- en opstaantijd</h2><span class="muted">7 nachten</span></div>
         <div class="plot dash-skeleton" data-draw="ritme" data-source="slaaptijden"></div>
@@ -214,7 +219,7 @@
         <div class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=herstel" data-fmt="d0">—</span><small>%</small></span><span class="label">Herstel</span></div>
       </div><p class="lead"><span data-draw="val" data-source="oordeelVandaag" data-field="zin" data-row="0">—</span></p></section>
     <div class="stack">
-      <section class="card list" id="herstelbijdragen" data-draw="bijdrage" data-ids="HRV_LAST_NIGHT_AVG HR_REST SLEEP_DURATION SLEEP_SCORE" data-source="overzicht"></section>
+      <section class="card list" id="herstelbijdragen" data-titel="7 dagen, met half jaar eronder" data-draw="bijdrage" data-ids="HRV_LAST_NIGHT_AVG HR_REST SLEEP_DURATION SLEEP_SCORE" data-source="overzicht"></section>
       <section class="card" id="herstelmeters">
         <div class="card-head"><h2 class="label">Tegenover je normaal</h2><span class="muted">7 dagen</span></div>
         <div class="meters"><div><h3 class="label muted meternaam">HRV</h3><span class="toeren" data-draw="meter" data-meter="hrv" data-naam="HRV" data-source="normaal"></span></div><div><h3 class="label muted meternaam">Rusthartslag</h3><span class="toeren" data-draw="meter" data-meter="rust" data-naam="Rusthartslag" data-source="normaal"></span></div></div>
@@ -243,7 +248,7 @@
         <div class="content"><span class="number"><span data-draw="val" data-source="ringen" data-field="waarde" data-where="ring=belasting" data-fmt="d0">—</span><small>%</small></span><span class="label">Belasting</span></div>
       </div><p class="lead">Je belasting is <span data-draw="val" data-source="balans" data-field="oordeel" data-row="0">—</span>. Vorm <span data-draw="val" data-source="vorm" data-field="form" data-row="0" data-fmt="s1">—</span>.</p></section>
     <div class="stack">
-      <section class="card list" id="belastingbijdragen" data-draw="bijdrage" data-ids="fitness TRAINING DAILY_STEPS VO2MAX" data-source="overzicht"></section>
+      <section class="card list" id="belastingbijdragen" data-titel="7 dagen, met half jaar eronder" data-draw="bijdrage" data-ids="fitness TRAINING DAILY_STEPS VO2MAX" data-source="overzicht"></section>
       <section class="card" id="vormmeter">
         <div class="card-head"><h2 class="label">Vorm</h2><span class="muted">Fitheid min vermoeidheid</span></div>
         <span class="toeren" data-draw="meter" data-meter="vorm" data-naam="Vorm" data-source="vorm"></span>
