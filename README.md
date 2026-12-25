@@ -8,3 +8,4 @@ Web-app voor op het beginscherm van je iPhone of op je pc. Toont slaap, herstel,
 - **Hosten:** het zijn losse bestanden zonder bouwstap. Elke hosting met https werkt.
 - **Fonts:** Proxima Nova en DINPro zijn commerciële fonts, hier gebruikt onder de licentie van de eigenaar van deze app. Ze zijn niet vrij te hergebruiken.
 - **Geen medisch hulpmiddel.** Lichaamsleeftijd, tempo en herstel zijn eigen schattingen.
+- **iPhone-app:** `ios/` bevat een kleine app om deze bestanden heen. De actie "IPA bouwen" maakt een IPA zonder handtekening. Die moet je zelf ondertekenen, bijvoorbeeld met Sideloadly of AltStore.
