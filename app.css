@@ -66,3 +66,49 @@ body { margin: 0; background: #101518; }
 #dash-root .plakvak.open { display: block; margin-top: 10px; }
 #dash-root .plakvak textarea { width: 100%; height: 70px; padding: 10px 12px; border: 1px solid var(--track); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
 #dash-root #slaapfases:has(.slaapgrafiek:not(:empty)) .alleen-pc { display: none; }
+
+/* ---------- Beweging (beweging.js) ---------- */
+#dash-root { overflow-x: clip; }
+#dash-root .toneel { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+#dash-root .toneel > .app { position: absolute; left: 0; width: 100%; will-change: transform; }
+#dash-root .waas { position: absolute; inset: 0; background: #000; opacity: 0; }
+#dash-root .laag { position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; will-change: transform; background: linear-gradient(180deg, var(--bg-top) calc(env(safe-area-inset-top) + 56px), var(--bg) calc(env(safe-area-inset-top) + 440px)) no-repeat var(--bg); }
+/* De bovenbalk blijft staan en alleen de inhoud wisselt, zoals in iOS. Effen en vast, zodat de waas wegblijft */
+#dash-root .kopbalk { position: fixed; inset: 0 0 auto; z-index: 3; display: block; min-height: 0; height: calc(env(safe-area-inset-top) + 52px); overflow: hidden; background-color: var(--bg-top); pointer-events: none; }
+#dash-root .kopbalk .kop { position: absolute; inset: 0; padding: 0; }
+#dash-root .kopbalk .kop > * { position: static !important; margin: 0 !important; }
+#dash-root .app .kopbalk .bar, #dash-root .kopbalk .kop .bar { display: grid; }
+/* Indrukken: direct kleiner, bij loslaten veert het terug */
+#dash-root :is(a.card, .dial, .tap, .chips button, .segment button, .knop, .terug) { transition: scale .42s cubic-bezier(.3, 1.6, .5, 1), background-color .25s, color .25s, opacity .25s; }
+#dash-root .tabs a .icon { transition: scale .42s cubic-bezier(.3, 1.9, .5, 1); }
+#dash-root :is(a.metric, a.row, .more, summary) { transition: opacity .3s; }
+#dash-root .druk:is(a.card, .dial, .tap, .chips button, .knop, .terug, .segment button), #dash-root .tabs a.druk .icon { transition-duration: .12s; transition-timing-function: ease-out; }
+#dash-root .druk:is(a.card, .knop) { scale: .97; }
+#dash-root .druk:is(.dial, .chips button, .segment button, .terug) { scale: .94; }
+#dash-root .druk.tap { scale: .86; opacity: .6; }
+#dash-root .tabs a.druk .icon { scale: .84; }
+#dash-root .druk:is(a.metric, a.row, .more, summary) { opacity: .5; transition-duration: .08s; }
+#dash-root .app :is(a, button, summary) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+/* Markering die meeschuift */
+#dash-root .bol, #dash-root .duim { position: absolute; left: 0; opacity: 0; pointer-events: none; }
+#dash-root .aan { opacity: 1; }
+#dash-root .bol { display: none; z-index: -1; }
+#dash-root .bol::before { content: ""; position: absolute; inset: 4px; border-radius: 16px; background: color-mix(in srgb, var(--text) 11%, transparent); }
+#dash-root .app .segment { position: relative; isolation: isolate; }
+#dash-root .duim { z-index: -1; border-radius: 8px; background: var(--track); }
+#dash-root .app .segment button[aria-pressed=true] { background: none; }
+/* Verversen */
+#dash-root .wiel { position: fixed; left: 50%; z-index: 2; width: 22px; height: 22px; opacity: 0; pointer-events: none; }
+#dash-root .wiel i { position: absolute; left: 10px; top: 0; width: 2.4px; height: 6.4px; border-radius: 2px; background: var(--text); transform-origin: 50% 11px; transform: rotate(calc(var(--i) * 45deg)); opacity: clamp(0, var(--ver, 0) - var(--i), .85); }
+#dash-root .wiel.draait i { opacity: .25; animation: wiel .8s linear infinite; animation-delay: calc(var(--i) * .1s - .8s); }
+@keyframes wiel { from { opacity: .95; } to { opacity: .2; } }
+#dash-root .refresh.busy .icon { opacity: 1; animation: draai .9s linear infinite; }
+@keyframes draai { to { rotate: 360deg; } }
+#dash-root .plot.wacht > svg { opacity: 0; }
+@media screen and (max-width: 759px) {
+  #dash-root .app > .page { touch-action: pan-y; }
+  #dash-root .app .chips { touch-action: pan-x; }
+  #dash-root .bol { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { #dash-root .druk { scale: none !important; opacity: .6; } #dash-root .refresh.busy .icon { animation: none; opacity: .4; } }
+@media print { #dash-root .plot.wacht > svg { opacity: 1; } }

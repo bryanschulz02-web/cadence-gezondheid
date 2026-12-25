@@ -1,0 +1,218 @@
+// Beweging zoals in iOS: alles volgt je vinger, veert uit met de snelheid die je meegaf en is altijd te onderbreken.
+// Gebruikt open, current, parent, place, TABS, days, chosen, LIVE en all uit dashboard.js.
+(() => {
+  const root = document.getElementById('dash-root'), app = document.getElementById('app'), nav = app.querySelector('.tabs');
+  const rustig = matchMedia('(prefers-reduced-motion: reduce)'), W = () => innerWidth, klem = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const pagina = (id) => document.getElementById(id), melding = document.getElementById('melding');
+  const telefoon = () => W() < 760 && !rustig.matches && melding.hidden; // anders alleen een korte vervaging
+  const el = (cls, ...kids) => { const d = document.createElement('div'); d.className = cls; d.append(...kids.filter(Boolean)); return d; };
+
+  /* ---------- veer: respons in seconden, demping 1 is zonder doorschieten ---------- */
+  const veer = (van, naar, v = 0, respons = 0.4, demping = 1) => {
+    const w = (2 * Math.PI) / respons, a = van - naar, uit = [];
+    const x = demping >= 1 ? (t) => naar + (a + (v + w * a) * t) * Math.exp(-w * t)
+      : (t) => { const d = w * Math.sqrt(1 - demping * demping); return naar + Math.exp(-demping * w * t) * (a * Math.cos(d * t) + ((v + demping * w * a) / d) * Math.sin(d * t)); };
+    const ruim = 0.001 * Math.max(1, Math.abs(naar), Math.abs(van)); let stil = 0;
+    for (let i = 0; i < 90 && stil < 4; i++) { const q = x(i / 60); uit.push(q); stil = Math.abs(q - naar) < ruim ? stil + 1 : 0; }
+    uit.push(naar); return uit;
+  };
+  // Lagen: [element, (p) => stijl]. Eén veer stuurt ze samen aan, buiten de rekendraad om.
+  let bezig = null;
+  const zet = (lagen, p) => lagen.forEach(([e, f]) => Object.assign(e.style, f(p)));
+  const speel = (lagen, van, naar, {v = 0, respons, demping, klaar} = {}) => {
+    const punten = veer(van, naar, v, respons, demping), duration = (punten.length - 1) * (1000 / 60);
+    const anims = lagen.map(([e, f]) => e.animate(punten.map(f), {duration, fill: 'both'}));
+    let af = false;
+    const taak = {stop() {
+      if (af) return; af = true; if (bezig === taak) bezig = null;
+      klaar?.(); lagen.forEach(([e, f]) => Object.keys(f(naar)).forEach((k) => { e.style[k] = ''; })); anims.forEach((a) => a.cancel());
+    }};
+    bezig = taak; anims[0].onfinish = taak.stop; setTimeout(taak.stop, duration + 120); // ook klaar als de app even op de achtergrond ging
+    return taak;
+  };
+  const rondAf = () => bezig?.stop();
+
+  /* ---------- stilstaand beeld van een scherm ---------- */
+  const kaal = (n) => { [n, ...n.querySelectorAll('*')].forEach((e) => { ['data-draw', 'data-ring', 'data-goal', 'data-badge', 'data-state', 'data-step', 'data-metric', 'data-period'].forEach((k) => e.removeAttribute(k)); e.classList.remove('druk', 'wacht'); }); return n; };
+  const beeld = (id, scroll, balk = true) => {
+    const p = kaal(pagina(id).cloneNode(true)); p.hidden = false; p.removeAttribute('style');
+    const b = el('app' + (TABS.includes(id) ? '' : ' in-detail'), balk && TABS.includes(id) && kaal(app.querySelector('.bar').cloneNode(true)), p);
+    b.style.top = -scroll + 'px'; return b;
+  };
+  const toneel = (...kids) => { const t = el('toneel', ...kids); t.inert = true; t.setAttribute('aria-hidden', 'true'); root.append(t); return t; };
+  // Na het tekenen, en anders na een korte wachttijd: op de achtergrond staat requestAnimationFrame stil
+  const naVerf = (f) => { let af = false; const een = () => { if (!af) { af = true; f(); } }; setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(een)), 0); setTimeout(een, 160); };
+
+  /* ---------- naar een detailscherm en terug ---------- */
+  // p = 0: het detailscherm staat rechts buiten beeld, p = 1: het ligt er helemaal over
+  const stapel = (onder, detail) => {
+    const waas = el('waas'), t = toneel(onder, waas), oud = onder.querySelector('.bar').cloneNode(true), nieuw = kaal(detail.querySelector('header.sub').cloneNode(true)), balk = el('app in-detail kopbalk', el('kop', oud), el('kop page', nieuw));
+    balk.inert = true; root.append(balk); detail.classList.add('laag');
+    return {
+      lagen: [
+        [detail, (p) => ({transform: `translate3d(${(1 - p) * 100}%,0,0)`})],
+        [onder, (p) => ({transform: `translate3d(${-28 * p}%,0,0)`})],
+        [waas, (p) => ({opacity: klem(p) * 0.4})],
+        [balk.children[0], (p) => ({opacity: klem(1 - p * 1.7), transform: `translate3d(${-16 * p}%,0,0)`})],
+        [balk.children[1], (p) => ({opacity: klem((p - 0.35) / 0.65), transform: `translate3d(${(1 - p) * 30}%,0,0)`})],
+      ],
+      weg() { detail.classList.remove('laag'); t.remove(); balk.remove(); },
+    };
+  };
+  // Eerst het nieuwe scherm laten tekenen, dan pas bewegen: anders hapert de start
+  const erin = (onder) => {
+    const s = stapel(onder, pagina(current)); zet(s.lagen, 0); let af = false;
+    const taak = {stop() { if (af) return; af = true; if (bezig === taak) bezig = null; s.weg(); s.lagen.forEach(([e]) => { e.style.transform = e.style.opacity = ''; }); }}; bezig = taak;
+    setTimeout(() => setTimeout(() => { if (af) return; af = true; speel(s.lagen, 0, 1, {klaar: s.weg}); }, 0), 0);
+  };
+  const terugklaar = (s, onthoud) => () => { const d = pagina(current); open(parent, true, onthoud); d.classList.remove('laag'); schuif(); naVerf(s.weg); };
+  const eruit = (onthoud = true) => { const s = stapel(beeld(parent, onthoud ? place[parent] || 0 : 0), pagina(current)); speel(s.lagen, 1, 0, {klaar: terugklaar(s, onthoud)}); };
+  const vervaag = (p) => { if (p.animate) p.animate(rustig.matches ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: 'scale(.985)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)'}); };
+
+  /* ---------- dag wisselen ---------- */
+  const mag = (stap) => { const b = app.querySelector(`[data-step="${stap}"]`); return b && !b.disabled; };
+  const daglagen = (oud, stap) => { const r = W() + 16, p = pagina('home'), t = toneel(oud); return {lagen: [[p, (q) => ({transform: `translate3d(${stap * r * (1 - q)}px,0,0)`})], [oud, (q) => ({transform: `translate3d(${-stap * r * q}px,0,0)`})]], weg: () => t.remove()}; };
+  const dagbeeld = () => beeld('home', -pagina('home').getBoundingClientRect().top, false);
+  const naarDag = (stap) => { const l = days(), i = chosen() + stap; dash.setParams({dag: i === l.length - 1 ? null : l[i]}); };
+
+  /* ---------- tikken ---------- */
+  let voor = null;
+  document.addEventListener('click', (e) => {
+    voor = null; if (app.hidden || !app.contains(e.target)) return;
+    const a = e.target.closest('a[href^="#"]'), stap = e.target.closest('[data-step]');
+    if (stap && !stap.disabled) { rondAf(); if (current === 'home' && telefoon()) voor = {dag: Number(stap.dataset.step), beeld: dagbeeld()}; return; }
+    if (!a || !SCREENS.includes(a.hash.slice(1))) return;
+    rondAf();
+    const back = 'back' in a.dataset, id = back ? parent : a.hash.slice(1);
+    if (id === current && !a.dataset.trend) { e.preventDefault(); e.stopPropagation(); scrollTo({top: 0, behavior: rustig.matches ? 'auto' : 'smooth'}); return; }
+    if (!TABS.includes(current) && id === parent && !a.dataset.trend && telefoon()) { e.preventDefault(); e.stopPropagation(); eruit(back); return; }
+    voor = {id: current, beeld: telefoon() && TABS.includes(current) && !TABS.includes(id) ? beeld(current, scrollY) : null};
+  }, true);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-metric], [data-period]') && current === 'trends') { nieuwCijfer(); schuif(); e.target.closest('.chips button')?.scrollIntoView({behavior: rustig.matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); }
+    if (!voor) return;
+    const v = voor; voor = null;
+    if (v.dag) { const d = daglagen(v.beeld, v.dag); speel(d.lagen, 0, 1, {klaar: d.weg}); return; }
+    if (v.id === current) return;
+    v.beeld ? erin(v.beeld) : vervaag(pagina(current));
+    schuif(); eersteKeer(current);
+  });
+  // Tijdens een beweging meteen weer kunnen tikken: de beweging springt dan naar het eind
+  addEventListener('pointerdown', () => { if (!sleep) rondAf(); }, true);
+
+  /* ---------- indrukken ---------- */
+  const KNOP = 'a.card, .dial, a.metric, a.row, .tap, .chips button, .segment button, .tabs a, .knop, .terug, .more, summary';
+  let druk = null, wacht = 0;
+  const los = () => { clearTimeout(wacht); druk?.classList.remove('druk'); druk = null; };
+  root.addEventListener('pointerdown', (e) => { los(); const k = e.target.closest?.(KNOP); if (!k || k.disabled) return; druk = k; wacht = setTimeout(() => k.classList.add('druk'), e.pointerType === 'touch' ? 45 : 0); });
+  addEventListener('pointerup', () => { const k = druk; if (!k) return; clearTimeout(wacht); k.classList.add('druk'); druk = null; setTimeout(() => k.classList.remove('druk'), 90); });
+  addEventListener('pointercancel', los);
+
+  /* ---------- vegen ---------- */
+  const rek = (d, max) => Math.sign(d) * (1 - 1 / ((Math.abs(d) * 0.55) / max + 1)) * max; // zelfde weerstand als de rand van een lijst in iOS
+  let sleep = null;
+  const snelheid = (s, as) => { const l = s.spoor, b = l[l.length - 1], a = l.find((q) => b.t - q.t < 90) || l[0]; return performance.now() - b.t > 80 || b.t === a.t ? 0 : ((b[as] - a[as]) / (b.t - a.t)) * 1000; };
+  const laatLos = (e) => { const s = sleep; if (!s) return; sleep = null; if (s.soort) s.eind(e?.type === 'touchcancel'); };
+  app.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) { laatLos({type: 'touchcancel'}); return; }
+    if (!telefoon() || e.target.closest('.plot, .slaapgrafiek, .chips, .segment, .tabs, input, textarea')) return;
+    const t = e.touches[0]; sleep = {x: t.clientX, y: t.clientY, spoor: [{x: t.clientX, y: t.clientY, t: performance.now()}]};
+  }, {passive: true});
+  app.addEventListener('touchmove', (e) => {
+    const s = sleep; if (!s) return;
+    const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (!s.soort) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) { if (scrollY <= 0 && dy > 0 && dy > Math.abs(dx) && TABS.includes(current)) e.preventDefault(); return; }
+      const begin = Math.abs(dx) > Math.abs(dy) * 1.2 ? (!TABS.includes(current) ? dx > 0 && sleepTerug : current === 'home' && sleepDag) : dy > 0 && scrollY <= 0 && TABS.includes(current) && !trekt && sleepVers;
+      if (!begin) { sleep = null; return; }
+      los(); rondAf(); s.x = t.clientX; s.y = t.clientY; begin(s, dx); s.soort = true;
+    }
+    if (e.cancelable) e.preventDefault();
+    s.spoor.push({x: t.clientX, y: t.clientY, t: performance.now()}); if (s.spoor.length > 12) s.spoor.shift();
+    s.volg(t.clientX - s.x, t.clientY - s.y);
+  }, {passive: false});
+  addEventListener('touchend', laatLos); addEventListener('touchcancel', laatLos);
+
+  const sleepTerug = (s) => {
+    const st = stapel(beeld(parent, place[parent] || 0), pagina(current)); let p = 1; zet(st.lagen, 1);
+    s.volg = (dx) => { p = klem(1 - dx / W()); zet(st.lagen, p); };
+    s.eind = (af) => { const v = -snelheid(s, 'x') / W(), weg = !af && p + v * 0.18 < 0.5; speel(st.lagen, p, weg ? 0 : 1, {v: klem(v, -6, 6), respons: 0.36, klaar: weg ? terugklaar(st, true) : st.weg}); };
+  };
+  const sleepDag = (s, richting) => {
+    const stap = richting > 0 ? -1 : 1, thuis = pagina('home');
+    if (!mag(stap)) { // geen dag meer: meerekken en terugveren
+      let x = 0; const l = [[thuis, (q) => ({transform: `translate3d(${q}px,0,0)`})]];
+      s.volg = (dx) => { x = rek(dx, 120); zet(l, x); }; s.eind = () => speel(l, x, 0, {respons: 0.38}); return;
+    }
+    const oud = dash.params().dag ?? null, d = daglagen(dagbeeld(), stap); let q = 0; naarDag(stap); zet(d.lagen, 0);
+    s.volg = (dx) => { q = klem((-stap * dx) / W()); zet(d.lagen, q); };
+    s.eind = (af) => { const v = (-stap * snelheid(s, 'x')) / W(), door = !af && q + v * 0.18 > 0.5; speel(d.lagen, q, door ? 1 : 0, {v: klem(v, -6, 6), respons: 0.36, klaar: () => { if (!door) dash.setParams({dag: oud}); d.weg(); }}); };
+  };
+
+  /* ---------- omlaag trekken om te verversen ---------- */
+  const wiel = el('wiel', ...Array.from({length: 8}, (_, i) => { const b = document.createElement('i'); b.style.setProperty('--i', i); return b; })); wiel.setAttribute('aria-hidden', 'true'); app.append(wiel);
+  let trekt = false;
+  const sleepVers = (s) => {
+    const p = pagina(current), l = [[p, (y) => ({transform: `translate3d(0,${y}px,0)`})], [wiel, (y) => ({opacity: klem((y - 14) / 40), transform: `translate3d(-50%,${y / 2}px,0) scale(${klem(0.6 + y / 150, 0.6, 1)})`})]];
+    let y = 0; wiel.style.top = app.querySelector('.bar').getBoundingClientRect().bottom - 11 + 'px'; wiel.classList.remove('draait');
+    s.volg = (_, dy) => { y = Math.max(0, rek(dy, 190)); zet(l, y); wiel.style.setProperty('--ver', Math.floor(klem(y / 62) * 8)); };
+    s.eind = (af) => {
+      if (af || y < 62) { speel(l, y, 0, {respons: 0.38}); return; }
+      trekt = true; wiel.classList.add('draait'); LIVE.forEach((id) => dash.refresh(id));
+      const sinds = performance.now(), dicht = () => { trekt = false; zet(l, 54); speel(l, 54, 0, {respons: 0.42}); };
+      const kijk = () => { if (current !== p.id) { trekt = false; zet(l, 0); p.style.transform = wiel.style.opacity = ''; return; } performance.now() - sinds > 700 && (!LIVE.some((id) => dash.data(id).refreshing) || performance.now() - sinds > 31000) ? dicht() : setTimeout(kijk, 120); };
+      speel(l, y, 54, {respons: 0.34, klaar: () => queueMicrotask(() => { if (trekt) zet(l, 54); })}); kijk();
+    };
+  };
+
+  /* ---------- schuivende markering in menu en keuzebalk ---------- */
+  const bol = el('bol'), duim = el('duim'), segment = app.querySelector('.segment'); nav.append(bol); segment.append(duim);
+  const plek = new Map();
+  const naar = (m, doel, demping) => {
+    if (!doel || !doel.offsetWidth) return;
+    const n = {x: doel.offsetLeft, w: doel.offsetWidth}, o = plek.get(m); if (o && o.x === n.x && o.w === n.w) return;
+    Object.assign(m.style, {width: n.w + 'px', height: doel.offsetHeight + 'px', top: doel.offsetTop + 'px', transform: `translate3d(${n.x}px,0,0)`}); m.classList.add('aan');
+    if (o && !rustig.matches) { const nu = new DOMMatrix(getComputedStyle(m).transform).m41, van = m.beweging?.playState === 'running' ? m.stand() : o.x; m.beweging?.cancel(); const p = veer(van, n.x, 0, 0.36, demping), d = n.x - van; m.beweging = m.animate(p.map((x) => { const q = d ? klem((x - van) / d) : 1; return {transform: `translate3d(${x}px,0,0) scaleX(${1 + 0.16 * Math.sin(Math.PI * q)})`}; }), {duration: (p.length - 1) * (1000 / 60)}); m.stand = () => new DOMMatrix(getComputedStyle(m).transform).m41; }
+    plek.set(m, n);
+  };
+  const schuif = () => { if (W() < 760) naar(bol, nav.querySelector('[aria-current]'), 0.78); naar(duim, segment.querySelector('[aria-pressed=true]'), 0.82); };
+  dash.onData(schuif); addEventListener('resize', () => { plek.clear(); schuif(); });
+
+  /* ---------- cijfers en grafieken ---------- */
+  const tekenIn = (plot) => {
+    if (rustig.matches) return;
+    plot.querySelectorAll('path[stroke^="url"]').forEach((p) => { const n = p.getTotalLength(); p.animate([{strokeDasharray: `0 ${n}`}, {strokeDasharray: `${n} ${n}`}], {duration: 800, easing: 'cubic-bezier(.3,.1,.2,1)'}); });
+    plot.querySelectorAll('rect').forEach((r, i) => { r.style.transformBox = 'fill-box'; r.style.transformOrigin = '50% 100%'; r.animate(veer(0, 1, 0, 0.5, 0.85).map((q) => ({transform: `scaleY(${q})`})), {duration: 650, delay: i * 35, fill: 'backwards'}); });
+    plot.querySelectorAll('.dot, .value').forEach((d) => d.animate([{opacity: 0}, {opacity: 1}], {duration: 260, delay: 380, fill: 'backwards'}));
+  };
+  const nieuwCijfer = () => {
+    const p = pagina('trends'); p.querySelectorAll('.plot').forEach(tekenIn); if (rustig.matches) return;
+    p.querySelectorAll('[data-draw=trendwaarde], .stats .number').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(35%)'}, {opacity: 1, transform: 'none'}], {duration: 340, delay: i * 30, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards'}));
+  };
+  // Grafieken bouwen zich op als je een scherm voor het eerst opent; daarna staan ze er meteen
+  const gezien = new Set();
+  const inBeeld = new IntersectionObserver((l) => l.forEach(({target, isIntersecting}) => { if (!isIntersecting) return; inBeeld.unobserve(target); target.classList.remove('wacht'); tekenIn(target); }), {threshold: 0.25});
+  const eersteKeer = (id) => { if (gezien.has(id) || rustig.matches) return; gezien.add(id); pagina(id).querySelectorAll('.plot').forEach((p) => { p.classList.add('wacht'); setTimeout(() => inBeeld.observe(p), 60); }); };
+
+  /* ---------- uitleg open- en dichtklappen ---------- */
+  app.addEventListener('click', (e) => {
+    const s = e.target.closest('summary'), d = s?.parentElement; if (!d || rustig.matches) return;
+    e.preventDefault(); const van = d.offsetHeight; const oudeKlap = d.klap; d.klap = null; oudeKlap?.cancel();
+    const dicht = d.open && !d.sluit; d.open = true; d.sluit = dicht;
+    const st = getComputedStyle(d), hoog = dicht ? s.offsetHeight + parseFloat(st.paddingTop) + parseFloat(st.paddingBottom) + parseFloat(st.borderTopWidth) * 2 : d.offsetHeight, p = veer(van, hoog, 0, 0.38);
+    d.style.overflow = 'hidden'; const k = d.animate(p.map((x) => ({height: x + 'px'})), {duration: (p.length - 1) * (1000 / 60)}); d.klap = k;
+    const klaar = () => { if (d.klap !== k) return; d.klap = null; k.cancel(); if (dicht) d.open = false; d.sluit = false; d.style.overflow = ''; }; k.onfinish = klaar; setTimeout(klaar, p.length * (1000 / 60) + 120);
+  });
+
+  /* ---------- instellingen als blad van onderen ---------- */
+  let gestart = false, hoogte = 0;
+  window.wissel = (aan, doe) => {
+    const blad = pagina('instellingen');
+    if (!gestart || !telefoon() || blad.hidden === !aan) { gestart = true; doe(); return; }
+    rondAf(); if (aan) hoogte = scrollY;
+    const onder = beeld(current, hoogte), waas = el('waas'), t = toneel(onder, waas), lagen = [[blad, (p) => ({transform: `translate3d(0,${(1 - p) * 100}%,0)`})], [waas, (p) => ({opacity: klem(p) * 0.5})]];
+    blad.classList.add('laag');
+    const weg = () => { blad.classList.remove('laag'); t.remove(); };
+    if (aan) { doe(); speel(lagen, 0, 1, {respons: 0.45, klaar: weg}); } else speel(lagen, 1, 0, {respons: 0.4, klaar: () => { doe(); scrollTo(0, hoogte); naVerf(weg); }});
+  };
+})();

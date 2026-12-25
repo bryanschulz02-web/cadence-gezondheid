@@ -84,7 +84,8 @@
   };
 
   /* ---------- instellingen ---------- */
-  const show = (on) => {
+  const show = (on) => (window.wissel || ((_, doe) => doe()))(on, () => toon(on));
+  const toon = (on) => {
     const p = store.get('profiel') || {}, has = !!store.get('sleutel');
     $('instellingen').hidden = !on; $('app').hidden = on;
     if (!on) { update(); return; }
