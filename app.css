@@ -238,3 +238,14 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
   #dash-root .trendkies { max-width: none; margin-top: 12px; }
 }
 @media screen and (min-width: 760px) { #dash-root .trendkop { flex: 1 1 300px; } #dash-root .trendcijfer { justify-content: flex-start; } }
+/* Bovenbalk die inklapt. Achter de klok blijft altijd een effen strook staan: zonder vaste balk legt iOS er een waas overheen */
+@media screen and (max-width: 759px) {
+  #dash-root .app::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 4; height: env(safe-area-inset-top); background-color: var(--bg-top); pointer-events: none; }
+  #dash-root .toneel .app::before, #dash-root .kopbalk::before, #dash-root .melding:not([hidden]) ~ .app::before { display: none; }
+  #dash-root .app > .bar { transition: transform .34s cubic-bezier(.3, .8, .3, 1); }
+  #dash-root .app > .bar > * { transition: opacity .2s; }
+  #dash-root .app.ingeklapt > .bar { transform: translate3d(0, calc(env(safe-area-inset-top) - 100%), 0); }
+  #dash-root .app.ingeklapt > .bar > * { opacity: 0; pointer-events: none; }
+  #dash-root .melding:not([hidden]) ~ .app.ingeklapt > .bar { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { #dash-root .app > .bar, #dash-root .app > .bar > * { transition: none; } }

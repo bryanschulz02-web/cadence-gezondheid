@@ -45,15 +45,17 @@
 
   /* ---------- naar een detailscherm en terug ---------- */
   // p = 0: het detailscherm staat rechts buiten beeld, p = 1: het ligt er helemaal over
-  const stapel = (onder, detail) => {
+  const stapel = (onder, detail, dicht = false) => {
     const waas = el('waas'), t = toneel(onder, waas), oudeBalk = onder.querySelector('.bar') || onder.querySelector('header.sub'), oud = kaal(oudeBalk.cloneNode(true)), nieuw = kaal(detail.querySelector('header.sub').cloneNode(true)), balk = el('app in-detail kopbalk', el(oudeBalk.matches('.bar') ? 'kop' : 'kop page', oud), el('kop page', nieuw));
     if (!oudeBalk.matches('.bar')) { // twee detailschermen: Terug blijft staan, alleen de titel wisselt
       const vast = kaal(oudeBalk.cloneNode(true)); [...vast.children].forEach((k) => { if (!k.matches('.terug')) k.style.visibility = 'hidden'; });
       [oud, nieuw].forEach((b) => { b.querySelector('.terug').style.visibility = 'hidden'; }); balk.append(el('kop page', vast));
     }
+    if (dicht) oud.style.visibility = 'hidden'; // de balk was weg: laat hem meekomen in plaats van verspringen
     balk.inert = true; root.append(balk); detail.classList.add('laag');
     return {
       lagen: [
+        ...(dicht ? [[balk, (p) => ({transform: `translate3d(0,${-52 * (1 - klem(p))}px,0)`})]] : []),
         [detail, (p) => ({transform: `translate3d(${(1 - p) * 100}%,0,0)`})],
         [onder, (p) => ({transform: `translate3d(${-28 * p}%,0,0)`})],
         [waas, (p) => ({opacity: klem(p) * 0.4})],
@@ -64,8 +66,8 @@
     };
   };
   // Eerst het nieuwe scherm laten tekenen, dan pas bewegen: anders hapert de start
-  const erin = (onder) => {
-    const s = stapel(onder, pagina(current)); zet(s.lagen, 0); let af = false;
+  const erin = (onder, dicht) => {
+    const s = stapel(onder, pagina(current), dicht); zet(s.lagen, 0); let af = false;
     const taak = {stop() { if (af) return; af = true; if (bezig === taak) bezig = null; s.weg(); s.lagen.forEach(([e]) => { e.style.transform = e.style.opacity = ''; }); }}; bezig = taak;
     setTimeout(() => setTimeout(() => { if (af) return; af = true; speel(s.lagen, 0, 1, {klaar: s.weg}); }, 0), 0);
   };
@@ -78,7 +80,7 @@
   const mag = (stap) => { const b = app.querySelector(`[data-step="${stap}"]`); return b && !b.disabled; };
   const daglagen = (oud, stap) => { const r = W() + 16, p = pagina('home'), t = toneel(oud); return {lagen: [[p, (q) => ({transform: `translate3d(${stap * r * (1 - q)}px,0,0)`})], [oud, (q) => ({transform: `translate3d(${-stap * r * q}px,0,0)`})]], weg: () => t.remove()}; };
   const dagbeeld = () => beeld('home', -pagina('home').getBoundingClientRect().top, false);
-  const naarDag = (stap) => { const l = days(), i = chosen() + stap; dash.setParams({dag: i === l.length - 1 ? null : l[i]}); };
+  const naarDag = (stap) => { toonBalk(); const l = days(), i = chosen() + stap; dash.setParams({dag: i === l.length - 1 ? null : l[i]}); };
 
   /* ---------- tikken ---------- */
   let voor = null;
@@ -91,7 +93,7 @@
     const back = 'back' in a.dataset, id = doel(a);
     if (id === current && !a.dataset.trend) { e.preventDefault(); e.stopPropagation(); scrollTo({top: 0, behavior: rustig.matches ? 'auto' : 'smooth'}); return; }
     if (!TABS.includes(current) && id === parent && !a.dataset.trend && telefoon()) { e.preventDefault(); e.stopPropagation(); eruit(back); return; }
-    voor = {id: current, beeld: telefoon() && !TABS.includes(id) ? beeld(current, scrollY) : null};
+    voor = {id: current, dicht: ingeklapt(), beeld: telefoon() && !TABS.includes(id) ? beeld(current, scrollY) : null};
   }, true);
   document.addEventListener('click', (e) => {
     if (e.target.closest?.('button[data-metric], [data-period], [data-blik]') && (current === 'trends' || current === 'trend')) { nieuwCijfer(); schuif(); e.target.closest('.chips button')?.scrollIntoView({behavior: rustig.matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); }
@@ -99,7 +101,7 @@
     const v = voor; voor = null;
     if (v.dag) { const d = daglagen(v.beeld, v.dag); speel(d.lagen, 0, 1, {klaar: d.weg}); return; }
     if (v.id === current) return;
-    v.beeld ? erin(v.beeld) : vervaag(pagina(current));
+    v.beeld ? erin(v.beeld, v.dicht) : vervaag(pagina(current));
     schuif(); eersteKeer(current);
   });
   // Tijdens een beweging meteen weer kunnen tikken: de beweging springt dan naar het eind
@@ -160,6 +162,18 @@
   addEventListener('scroll', () => { kant(scrollY > Math.max(0, eind() / 2)); }, {passive: true});
   addEventListener('touchstart', (e) => { vinger = e.touches[0].clientY; }, {passive: true});
   addEventListener('touchmove', (e) => { const dy = e.touches[0].clientY - vinger; if (dy < -2 && scrollY >= eind() - 1) kant(true); else if (dy > 2 && scrollY <= 0) kant(false); }, {passive: true});
+
+  /* ---------- bovenbalk klapt in bij omlaag scrollen en komt terug bij omhoog ---------- */
+  let balkY = 0, balkTot = 0, rust = 0; // rust: net gewisseld van scherm of dag, dan telt het verspringen van de scroll niet
+  const ingeklapt = () => app.classList.contains('ingeklapt');
+  window.toonBalk = () => { app.classList.remove('ingeklapt'); balkTot = 0; rust = performance.now() + 300; };
+  addEventListener('scroll', () => {
+    const y = klem(scrollY, 0, Math.max(0, eind())), d = y - balkY; balkY = y; // begrensd: het naveren aan de rand telt niet mee
+    if (performance.now() < rust || W() >= 760 || !TABS.includes(current) || app.hidden) return;
+    if (y < 56) { app.classList.remove('ingeklapt'); balkTot = 0; return; }
+    if (d * balkTot < 0) balkTot = 0; balkTot += d;
+    if (balkTot > 14) app.classList.add('ingeklapt'); else if (balkTot < -10) app.classList.remove('ingeklapt');
+  }, {passive: true});
 
   /* ---------- omlaag trekken om te verversen ---------- */
   const wiel = el('wiel', ...Array.from({length: 8}, (_, i) => { const b = document.createElement('i'); b.style.setProperty('--i', i); return b; })); wiel.setAttribute('aria-hidden', 'true'); app.append(wiel);

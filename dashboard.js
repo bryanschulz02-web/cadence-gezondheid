@@ -272,6 +272,7 @@ const place = {}, scroller = () => document.scrollingElement;
 const metHistorie = !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
 history.scrollRestoration = 'manual';
 const toonScherm = (id) => {
+  window.toonBalk?.();
   current = id; parent = pad[pad.length - 1] || id;
   all('.app > .page').forEach((p) => { p.hidden = p.id !== id; });
   document.getElementById('app').classList.toggle('in-detail', !TABS.includes(id)); document.getElementById('app').classList.remove('menu-komt');
