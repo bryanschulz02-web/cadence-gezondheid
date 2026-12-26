@@ -94,7 +94,7 @@
     voor = {id: current, beeld: telefoon() && !TABS.includes(id) ? beeld(current, scrollY) : null};
   }, true);
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-metric], [data-period]') && (current === 'trends' || current === 'trend')) { nieuwCijfer(); schuif(); e.target.closest('.chips button')?.scrollIntoView({behavior: rustig.matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); }
+    if (e.target.closest?.('button[data-metric], [data-period], [data-blik]') && (current === 'trends' || current === 'trend')) { nieuwCijfer(); schuif(); e.target.closest('.chips button')?.scrollIntoView({behavior: rustig.matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); }
     if (!voor) return;
     const v = voor; voor = null;
     if (v.dag) { const d = daglagen(v.beeld, v.dag); speel(d.lagen, 0, 1, {klaar: d.weg}); return; }
@@ -186,10 +186,11 @@
   /* ---------- cijfers en grafieken ---------- */
   const tekenIn = (plot) => {
     if (rustig.matches) return;
-    plot.querySelectorAll('path[stroke^="url"]').forEach((p) => { const n = p.getTotalLength(); p.animate([{strokeDasharray: `0 ${n}`}, {strokeDasharray: `${n} ${n}`}], {duration: 800, easing: 'cubic-bezier(.3,.1,.2,1)'}); });
-    plot.querySelectorAll('rect').forEach((r, i) => { r.style.transformBox = 'fill-box'; r.style.transformOrigin = '50% 100%'; r.animate(veer(0, 1, 0, 0.5, 0.85).map((q) => ({transform: `scaleY(${q})`})), {duration: 650, delay: i * 35, fill: 'backwards'}); });
-    plot.querySelectorAll('.dot, .value').forEach((d) => d.animate([{opacity: 0}, {opacity: 1}], {duration: 260, delay: 380, fill: 'backwards'}));
+    plot.querySelectorAll('path[stroke^="url"], .lijn:not(.vaag), .maandstreep').forEach((p) => { const n = p.getTotalLength(); p.animate([{strokeDasharray: `0 ${n}`}, {strokeDasharray: `${n} ${n}`}], {duration: 800, easing: 'cubic-bezier(.3,.1,.2,1)'}); });
+    plot.querySelectorAll('rect, .staaf').forEach((r, i, alle) => { r.style.transformBox = 'fill-box'; r.style.transformOrigin = '50% 100%'; r.animate(veer(0, 1, 0, 0.5, 0.85).map((q) => ({transform: `scaleY(${q})`})), {duration: 650, delay: i * Math.min(35, 420 / alle.length), fill: 'backwards'}); });
+    plot.querySelectorAll('.dot, .value, .punt, .onderlijn, .lijn.vaag').forEach((d) => d.animate([{opacity: 0}, {opacity: 1}], {duration: 260, delay: 380, fill: 'backwards'}));
   };
+  app.addEventListener('change', (e) => { if (e.target.matches('.meetkeuze')) nieuwCijfer(); });
   const nieuwCijfer = () => {
     const p = pagina(current); p.querySelectorAll('.plot').forEach(tekenIn); if (rustig.matches) return;
     p.querySelectorAll('[data-draw=trendwaarde], .stats .number').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(35%)'}, {opacity: 1, transform: 'none'}], {duration: 340, delay: i * 30, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards'}));

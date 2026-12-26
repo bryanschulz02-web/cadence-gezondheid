@@ -161,3 +161,64 @@ body { margin: 0; background: #101518; }
   #dash-root .app.in-detail .page { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { #dash-root .app .tabs, #dash-root .app.in-detail:not(.menu-komt) .tabs { transition: none; } }
+/* Kleuren met een vaste betekenis: slaapfases en hartslagzones */
+#dash-root { --awake: #CAC9CD; --light: #A6A3F7; --deep: #FD95FC; --rem: #A85EED; --zone-1: #AEBFCC; --zone-2: #499BC6; --zone-3: #5BB998; --zone-4: #FEAE60; --zone-5: #FF733B; }
+/* Grafieken */
+#dash-root .chart .lijn { stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+#dash-root .chart .lijn.vaag { stroke-width: 1; opacity: .3; }
+#dash-root .chart .onderlijn { fill-opacity: .07; }
+#dash-root .chart .bereik { fill: #FFFFFF; fill-opacity: .08; }
+#dash-root .chart .punt { fill: var(--bg); stroke-width: 1.6; }
+#dash-root .chart .maandstreep { stroke-width: 2.4; stroke-linecap: round; }
+#dash-root .chart .omlijnd { paint-order: stroke; stroke: #1F282D; stroke-width: 4px; stroke-linejoin: round; }
+#dash-root .chart .klein { font-size: 11px; }
+#dash-root .chart .streep { stroke: var(--text); stroke-opacity: .55; stroke-dasharray: 3 3; }
+#dash-root .chart .streeptekst { font: 700 10px var(--font-text); fill: var(--text); paint-order: stroke; stroke: #1F282D; stroke-width: 4px; stroke-linejoin: round; }
+#dash-root .chart .staaf, #dash-root .chart .value { transition: opacity .15s; }
+#dash-root .chart.kies .staaf:not(.aan), #dash-root .chart.kies .value:not(.aan) { opacity: .3; }
+#dash-root .grafieklegenda { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; margin-bottom: 8px; }
+#dash-root .grafieklegenda:empty { display: none; }
+#dash-root .grafieklegenda .muted { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; }
+#dash-root .grafieklegenda i { width: 9px; height: 9px; border-radius: 2px; }
+/* Trendscherm */
+#dash-root .trend .number.big { margin: 4px 0 8px; }
+#dash-root .trendkies { flex: 1 1 240px; max-width: 320px; }
+#dash-root .trendkies .segment { max-width: none; }
+#dash-root .blik { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+#dash-root .blik .tap:disabled { opacity: .3; }
+#dash-root .verschil { display: inline-block; margin: 0; padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, currentColor 16%, transparent); font-size: 12px; line-height: 16px; }
+#dash-root .verschil:empty { display: none; }
+#dash-root .verschil.goed { color: var(--action); } #dash-root .verschil.slecht { color: var(--oranje); } #dash-root .verschil.gelijk { color: var(--muted); }
+#dash-root .card p.trendzin { margin: 0 0 16px; max-width: 60ch; font-size: 15px; line-height: 21px; }
+#dash-root .meetvak { position: relative; display: block; margin-bottom: 10px; }
+#dash-root .meetvak .icon { position: absolute; right: 16px; top: 50%; translate: 0 -50%; rotate: 90deg; pointer-events: none; }
+#dash-root .meetkeuze { width: 100%; min-height: 50px; padding: 0 44px 0 16px; border: 0; border-radius: 10px; background: var(--track); color: var(--text); font: 700 16px/20px var(--font-text); -webkit-appearance: none; appearance: none; cursor: pointer; }
+#dash-root .meetkeuze option { color: var(--text); background: var(--track); }
+@media screen and (min-width: 760px) { #dash-root .page.breed > .meetvak { width: 100%; max-width: 980px; margin-inline: auto; } }
+/* Slaapfases naast je normale bereik */
+#dash-root .fase { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 9px 0; }
+#dash-root .fase .label { display: inline-flex; align-items: center; gap: 8px; }
+#dash-root .fase .deel { letter-spacing: 0; font-size: 12px; }
+#dash-root .fasebaan { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 3px; overflow: hidden; background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .09) 0 1.5px, transparent 1.5px 6px); }
+#dash-root .fasebaan i { display: block; height: 100%; border-radius: 3px; }
+#dash-root .fasebaan b { position: absolute; top: 0; bottom: 0; border: dashed rgba(255, 255, 255, .75); border-width: 0 1px; background: rgba(255, 255, 255, .16); }
+#dash-root .card p.faseuitleg { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+#dash-root .faseuitleg i { width: 14px; height: 12px; border: dashed rgba(255, 255, 255, .75); border-width: 0 1px; background: rgba(255, 255, 255, .16); }
+#dash-root .fase.samen { margin-top: 6px; padding: 14px 0 0; border-top: 1px solid var(--line); gap: 4px 12px; }
+#dash-root .tweekleur { width: 10px; height: 10px; border-radius: 2px; background: linear-gradient(135deg, var(--rem) 50%, var(--deep) 50%); }
+#dash-root .weekkop { margin: 18px 0 0; }
+@media screen and (min-width: 760px) { #dash-root .weekkop { grid-column: 1 / -1; order: 2; } }
+#dash-root .fase.samen .number, #dash-root .fase.samen > .muted:last-child { justify-self: end; }
+/* Geslapen tegenover nodig */
+#dash-root .nodigkop { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+#dash-root .nodigkop .number { font-size: 26px; line-height: 28px; }
+#dash-root .nodigrij, #dash-root .nodigdelen > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#dash-root .nodigbaan { display: flex; gap: 2px; height: 12px; margin: 7px 0; border-radius: 3px; overflow: hidden; }
+#dash-root .nodigbaan i { height: 100%; }
+#dash-root .nodigdelen { display: grid; gap: 8px; margin: 14px 0 12px; padding: 12px; border-radius: 8px; background: var(--bg); }
+#dash-root .nodigdelen .muted { display: inline-flex; align-items: center; gap: 8px; }
+#dash-root .nodigdelen i { width: 10px; height: 10px; border-radius: 2px; }
+#dash-root .nodigdelen .number { font-size: 15px; }
+#dash-root #slaapnodig p.muted { margin: 0; }
+#dash-root { --basis: color-mix(in srgb, var(--muted) 45%, transparent); }
+@media screen and (min-width: 1100px) { #dash-root .detail .stack > :is(#w-ritme, #belasting7) { grid-column: 1 / -1; } }

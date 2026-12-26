@@ -150,11 +150,14 @@
   <h1 class="sr">Trends</h1>
   <div class="trend-layout">
     <div class="chips" role="group" aria-label="Meting" data-keuze="metric">
-      <button type="button" data-metric="HRV_LAST_NIGHT_AVG" aria-pressed="true">HRV</button><button type="button" data-metric="HR_REST" aria-pressed="false">Rusthartslag</button><button type="button" data-metric="herstel" aria-pressed="false">Herstel</button><button type="button" data-metric="SLEEP_DURATION" aria-pressed="false">Slaapduur</button><button type="button" data-metric="SLEEP_SCORE" aria-pressed="false">Slaapscore</button><button type="button" data-metric="rem" aria-pressed="false">REM-slaap</button><button type="button" data-metric="diep" aria-pressed="false">Diepe slaap</button><button type="button" data-metric="REGELMAAT" aria-pressed="false">Slaapritme</button><button type="button" data-metric="TRAINING" aria-pressed="false">Training</button><button type="button" data-metric="fitness" aria-pressed="false">Fitheid</button><button type="button" data-metric="fatigue" aria-pressed="false">Vermoeidheid</button><button type="button" data-metric="form" aria-pressed="false">Vorm</button><button type="button" data-metric="load" aria-pressed="false">Belasting</button><button type="button" data-metric="DAILY_STEPS" aria-pressed="false">Stappen</button><button type="button" data-metric="VO2MAX" aria-pressed="false">VO2max</button>
+      <button type="button" data-metric="HRV_LAST_NIGHT_AVG" aria-pressed="true">HRV</button><button type="button" data-metric="HR_REST" aria-pressed="false">Rusthartslag</button><button type="button" data-metric="herstel" aria-pressed="false">Herstel</button><button type="button" data-metric="SLEEP_DURATION" aria-pressed="false">Slaapduur</button><button type="button" data-metric="SLEEP_SCORE" aria-pressed="false">Slaapscore</button><button type="button" data-metric="rem" aria-pressed="false">REM-slaap</button><button type="button" data-metric="diep" aria-pressed="false">Diepe slaap</button><button type="button" data-metric="GEHAALD" aria-pressed="false">Slaapbehoefte</button><button type="button" data-metric="EFFICIENTIE" aria-pressed="false">Efficiëntie</button><button type="button" data-metric="REGELMAAT" aria-pressed="false">Slaapritme</button><button type="button" data-metric="TRAINING" aria-pressed="false">Training</button><button type="button" data-metric="fitness" aria-pressed="false">Fitheid</button><button type="button" data-metric="fatigue" aria-pressed="false">Vermoeidheid</button><button type="button" data-metric="form" aria-pressed="false">Vorm</button><button type="button" data-metric="load" aria-pressed="false">Belasting</button><button type="button" data-metric="DAILY_STEPS" aria-pressed="false">Stappen</button><button type="button" data-metric="VO2MAX" aria-pressed="false">VO2max</button>
     </div>
     <section class="card trend" id="trendkaart">
-      <div class="trend-head"><div><h2 class="label" data-draw="trendnaam">—</h2><p class="number big" data-draw="trendwaarde" data-source="halfjaarTot belastingTot">—</p><p class="muted" data-draw="trendsub">—</p></div>
-        <div class="segment" role="group" aria-label="Periode"><button type="button" data-period="7" aria-pressed="false">Week</button><button type="button" data-period="30" aria-pressed="true">Maand</button><button type="button" data-period="180" aria-pressed="false">Half jaar</button></div></div>
+      <div class="trend-head"><div><h2 class="label" data-draw="trendnaam">—</h2><p class="muted" data-draw="trendsoort">—</p><p class="number big" data-draw="trendwaarde" data-source="halfjaarTot belastingTot">—</p><p class="verschil" data-draw="trendverschil"></p></div>
+        <div class="trendkies"><div class="segment" role="group" aria-label="Periode"><button type="button" data-period="7" aria-pressed="false">Week</button><button type="button" data-period="30" aria-pressed="true">Maand</button><button type="button" data-period="180" aria-pressed="false">Half jaar</button></div>
+        <div class="blik"><button type="button" class="tap" data-blik="1" aria-label="Eerdere periode"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg></button><span class="label" data-draw="trendperiode" aria-live="polite">—</span><button type="button" class="tap" data-blik="-1" aria-label="Latere periode"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></button></div></div></div>
+      <p class="trendzin" data-draw="trendzin"></p>
+      <div class="grafieklegenda" data-draw="trendlegenda"></div>
       <div class="plot tall dash-skeleton" data-draw="trendlijn" data-source="halfjaarTot belastingTot nachten herstelPerDag"></div>
       <div class="stats" data-draw="trendcijfers"></div>
     </section>
@@ -166,7 +169,7 @@
   <div class="notes">
     <details class="card" id="u-herstel" open><summary class="label">Herstel</summary><p class="muted">Je HRV van 7 dagen als percentage van het half jaar ervoor. Op 100% zit je precies op je normaal. Groen is vanaf 95%, geel vanaf 85% en daaronder rood. Die grenzen zijn een vuistregel, geen medisch oordeel.</p></details>
     <details class="card" id="u-belasting" open><summary class="label">Belasting</summary><p class="muted">Je vermoeidheid als deel van je fitheid. Boven 100% train je recent zwaarder dan je gewend bent. Fitheid is het langlopende gemiddelde van je trainingsbelasting, vermoeidheid het korte. Vorm is fitheid min vermoeidheid: tussen -20 en +25 noemt OpenAthlete in balans.</p></details>
-    <details class="card" id="u-slaap" open><summary class="label">Slaap</summary><p class="muted">De ring is de slaapscore van Garmin. Slaapritme laat zien hoe gelijk je slaaptijden van dag tot dag zijn: bij 100 slaap je elke dag op dezelfde tijden. Dutjes en wakker liggen tellen niet mee.</p></details>
+    <details class="card" id="u-slaap" open><summary class="label">Slaap</summary><p class="muted">De ring is de slaapscore van Garmin. Slaapritme laat zien hoe gelijk je slaaptijden van dag tot dag zijn: bij 100 slaap je elke dag op dezelfde tijden. Dutjes en wakker liggen tellen niet mee.</p><p class="muted">Hoeveel slaap je nodig had, is een eigen schatting: 8 uur, plus hoogstens 45 minuten na een training op de dag ervoor, plus de helft van je gemiddelde tekort in de 7 nachten ervoor (hoogstens een uur). Bij de fases laat het vak met de stippellijn zien wat voor jou normaal is.</p></details>
     <details class="card" id="u-normaal" open><summary class="label">Normaal bereik</summary><p class="muted">Het gemiddelde van je half jaar, plus of min de gewone schommeling (één standaardafwijking). Pas als je gemiddelde van 7 dagen daarbuiten valt, kleurt een pijl.</p></details>
     <details class="card" id="u-leeftijd" open><summary class="label">Lichaamsleeftijd en tempo</summary>
       <p class="muted">Eigen schatting met de rekenwijze van WHOOP: 10 × ln(sterfterisico) per meting, met openbare cijfers. De leeftijd vergelijkt je half jaar met een gezonde norm voor mannen van jouw leeftijd. Het tempo vergelijkt je laatste 30 dagen met je eigen half jaar.</p>
@@ -177,9 +180,12 @@
 
 <section class="page detail smal" id="stress" tabindex="-1" hidden><header class="sub"><a class="terug" href="#gezondheid" data-back><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg><span>Terug</span></a><h1 class="label">Stress<span class="muted" data-draw="dag"></span></h1><a class="tap" href="#uitleg" data-open="u-data" aria-label="Uitleg over stress"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></a></header>
   <section class="card"><div class="card-head"><h2 class="label">Daggemiddelde</h2><span class="muted">Schaal van Garmin</span></div><span class="toeren" data-draw="meter" data-meter="stress" data-naam="Stress" data-source="gezondheid"></span><div class="stressdag" data-draw="stressdag" data-source="stresszones"></div></section></section>
-<section class="page detail breed" id="trend" tabindex="-1" hidden><header class="sub"><a class="terug" href="#trends" data-back><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg><span>Terug</span></a><h1 class="label">Trend</h1><a class="tap" href="#uitleg" data-open="u-normaal" aria-label="Uitleg over trend"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></a></header><section class="card trend">
-      <div class="trend-head"><div><h2 class="label" data-draw="trendnaam">—</h2><p class="number big" data-draw="trendwaarde" data-source="halfjaarTot belastingTot">—</p><p class="muted" data-draw="trendsub">—</p></div>
-        <div class="segment" role="group" aria-label="Periode"><button type="button" data-period="7" aria-pressed="false">Week</button><button type="button" data-period="30" aria-pressed="true">Maand</button><button type="button" data-period="180" aria-pressed="false">Half jaar</button></div></div>
+<section class="page detail breed" id="trend" tabindex="-1" hidden><header class="sub"><a class="terug" href="#trends" data-back><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg><span>Terug</span></a><h1 class="label">Trend</h1><a class="tap" href="#uitleg" data-open="u-normaal" aria-label="Uitleg over trend"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></a></header><label class="meetvak"><span class="sr">Meting</span><select class="meetkeuze"></select><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></label><section class="card trend">
+      <div class="trend-head"><div><p class="muted" data-draw="trendsoort">—</p><p class="number big" data-draw="trendwaarde" data-source="halfjaarTot belastingTot">—</p><p class="verschil" data-draw="trendverschil"></p></div>
+        <div class="trendkies"><div class="segment" role="group" aria-label="Periode"><button type="button" data-period="7" aria-pressed="false">Week</button><button type="button" data-period="30" aria-pressed="true">Maand</button><button type="button" data-period="180" aria-pressed="false">Half jaar</button></div>
+        <div class="blik"><button type="button" class="tap" data-blik="1" aria-label="Eerdere periode"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-links"/></svg></button><span class="label" data-draw="trendperiode" aria-live="polite">—</span><button type="button" class="tap" data-blik="-1" aria-label="Latere periode"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></button></div></div></div>
+      <p class="trendzin" data-draw="trendzin"></p>
+      <div class="grafieklegenda" data-draw="trendlegenda"></div>
       <div class="plot tall dash-skeleton" data-draw="trendlijn" data-source="halfjaarTot belastingTot nachten herstelPerDag"></div>
       <div class="stats" data-draw="trendcijfers"></div>
     </section></section>
@@ -198,25 +204,19 @@
     <div class="stack">
       <section class="card" id="slaapfases">
         <div class="card-head"><h2 class="label"><span data-draw="val" data-source="laatsteNacht" data-field="kop" data-row="0">—</span></h2><span class="muted"><span data-draw="val" data-source="laatsteNacht" data-field="tijden" data-row="0">—</span></span></div>
-        <div class="plot alleen-pc" data-draw="fasestaven" data-source="slaapkwaliteit"></div>
-        <div class="phases" data-draw="fasebalk" data-source="laatsteNacht"></div>
-        <div class="legend"><span><span class="number" data-draw="wakker" data-source="slaapkwaliteit">—</span><span class="muted" style="--color: var(--awake)">Wakker</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="rem" data-row="0">—</span></span><span class="muted" style="--color: var(--rem)">REM</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="licht" data-row="0">—</span></span><span class="muted" style="--color: var(--light)">Licht</span></span><span><span class="number"><span data-draw="val" data-source="laatsteNacht" data-field="diep" data-row="0">—</span></span><span class="muted" style="--color: var(--deep)">Diep</span></span></div>
-      </section>
+        <div data-draw="slaapfasen" data-source="laatsteNacht"></div></section>
       <section class="card" id="slaapkwaliteit">
         <div class="card-head"><h2 class="label">Slaapkwaliteit</h2><span class="muted" data-draw="val" data-source="laatsteNacht" data-field="kop" data-row="0">—</span></div>
         <div data-draw="kwaliteit" data-source="slaapkwaliteit"></div>
         <p class="muted zoneuitleg"><span><i style="background: var(--oranje)"></i>Laag</span><span><i style="background: var(--muted)"></i>Voldoende</span><span><i style="background: var(--action)"></i>Goed</span></p>
         <p class="muted laagste" data-draw="laagste" data-source="slaapkwaliteit"></p>
       </section>
-      <section class="card list" id="slaapbijdragen" data-titel="Gemiddeld over 7 dagen, je half jaar eronder" data-draw="bijdrage" data-ids="SLEEP_DURATION SLEEP_SCORE rem diep REGELMAAT" data-source="overzicht"></section>
+      <section class="card" id="slaapnodig"><div class="card-head"><h2 class="label">Geslapen tegenover nodig</h2><span class="muted" data-draw="val" data-source="laatsteNacht" data-field="kop" data-row="0">—</span></div><div data-draw="slaapnodig" data-source="laatsteNacht"></div></section><section class="card list" id="slaapbijdragen" data-titel="Gemiddeld over 7 dagen, je half jaar eronder" data-draw="bijdrage" data-ids="SLEEP_DURATION SLEEP_SCORE rem diep REGELMAAT" data-source="overzicht"></section>
       <section class="card" id="slaapritme">
         <div class="card-head"><h2 class="label">Bed- en opstaantijd</h2><span class="muted">7 nachten</span></div>
         <div class="plot dash-skeleton" data-draw="ritme" data-source="slaaptijden"></div>
       <button type="button" class="bedhulp" data-instellen data-draw="bedhulp" data-source="slaaptijden"></button></section>
-      <section class="card" id="slaapmaand">
-        <div class="card-head"><h2 class="label">Slaapduur</h2><a class="more" href="#trend" data-trend="SLEEP_DURATION">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
-        <div class="plot dash-skeleton" data-draw="mini" data-metric="SLEEP_DURATION" data-days="30" data-source="halfjaarTot"></div>
-      </section>
+      <h2 class="section-title weekkop">Laatste 7 dagen</h2><section class="card" id="w-nodig"><div class="card-head"><h2 class="label">Geslapen tegenover nodig</h2><a class="more" href="#trend" data-trend="GEHAALD">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div><div class="grafieklegenda" data-draw="minilegenda" data-metric="GEHAALD" data-days="7"></div><div class="plot dash-skeleton" data-draw="mini" data-metric="GEHAALD" data-days="7" data-source="halfjaarTot"></div></section><section class="card" id="w-herstellend"><div class="card-head"><h2 class="label">Herstellende slaap</h2><a class="more" href="#trend" data-trend="rem">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div><div class="grafieklegenda" data-draw="minilegenda" data-metric="rem" data-days="7"></div><div class="plot dash-skeleton" data-draw="mini" data-metric="rem" data-days="7" data-source="halfjaarTot"></div></section><section class="card" id="w-score"><div class="card-head"><h2 class="label">Slaapscore</h2><a class="more" href="#trend" data-trend="SLEEP_SCORE">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div><div class="plot dash-skeleton" data-draw="mini" data-metric="SLEEP_SCORE" data-days="7" data-source="halfjaarTot"></div></section><section class="card" id="w-ritme"><div class="card-head"><h2 class="label">Slaapritme</h2><a class="more" href="#trend" data-trend="REGELMAAT">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div><div class="plot dash-skeleton" data-draw="mini" data-metric="REGELMAAT" data-days="7" data-source="halfjaarTot"></div></section>
     </div>
   </div>
 </section>
@@ -268,10 +268,10 @@
         <div class="plot dash-skeleton" data-draw="week" data-source="weekopbouw"></div>
       </section>
       <section class="card" id="fitheid">
-        <div class="card-head"><h2 class="label">Fitheid, 12 weken</h2><a class="more" href="#trend" data-trend="fitness">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
-        <div class="plot dash-skeleton" data-draw="mini" data-metric="fitness" data-days="180" data-source="belastingTot"></div>
+        <div class="card-head"><h2 class="label">Fitheid en vermoeidheid</h2><a class="more" href="#trend" data-trend="fitness">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
+        <div class="grafieklegenda" data-draw="minilegenda" data-metric="fitness" data-days="180"></div><div class="plot dash-skeleton" data-draw="mini" data-metric="fitness" data-days="180" data-source="belastingTot"></div>
       </section>
-      <section class="card" id="belasting7">
+      <section class="card" id="w-stappen"><div class="card-head"><h2 class="label">Stappen, doel 8.000</h2><a class="more" href="#trend" data-trend="DAILY_STEPS">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div><div class="plot dash-skeleton" data-draw="mini" data-metric="DAILY_STEPS" data-days="7" data-source="halfjaarTot"></div></section><section class="card" id="belasting7">
         <div class="card-head"><h2 class="label">Belasting per dag</h2><span class="muted">Deze week <span data-draw="val" data-source="vorm" data-field="dezeWeek" data-row="0" data-fmt="d0">—</span>, vorige <span data-draw="val" data-source="vorm" data-field="vorigeWeek" data-row="0" data-fmt="d0">—</span></span></div>
         <div class="plot dash-skeleton" data-draw="belastingweek" data-source="belastingTot"></div>
       </section>
@@ -308,6 +308,7 @@
 <script src="berekeningen.js"></script>
 <script src="dashboard.js"></script>
 <script src="meters.js"></script>
+<script src="grafieken.js"></script>
 <script src="training.js"></script>
 <script src="beweging.js"></script>
 </body>

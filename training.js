@@ -1,6 +1,6 @@
 // Eén training: kerncijfers, hartslag door de training en de tijd in je eigen hartslagzones. Wordt pas opgehaald als je hem opent.
 (() => {
-  const bak = new Map(), KLEUR = ['var(--muted)', 'var(--sleep)', 'var(--action)', 'var(--recovery-mid)', 'var(--oranje)'];
+  const bak = new Map(), KLEUR = [1, 2, 3, 4, 5].map((i) => `var(--zone-${i})`);
   let zones = null;
   const haal = async (r) => {
     bak.set(r.eventId, {laadt: true});

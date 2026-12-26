@@ -530,13 +530,19 @@ dash.calc('dagreeks', {
     const bij = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : []; };
     const ritme = by(bij('regelmaatPerDag')), slaap = by(bij('metingenTot')), train = bij('trainingsminuten'), week = (dag) => { const t = Date.parse(dag); return train.filter((q) => { const g = (t - Date.parse(q.date)) / 864e5; return g >= 0 && g < 7; }).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0); };
     let vo2 = null;
-    return halfjaarTot.map((r, i) => {
+    const dagen = halfjaarTot.map((r, i) => {
       const wakker = slaap.get(r.date)?.SLEEP_AWAKE_DURATION;
       const f = n.get(r.date) || {}, l = b.get(r.date) || {}; vo2 = r.VO2MAX ?? vo2;
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
         rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
-        REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
+        REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
     });
+    dagen.forEach((r, i) => {
+      const vorige = dagen.slice(Math.max(0, i - 7), i).map((q) => q.SLEEP_DURATION).filter((v) => v != null), genoeg = vorige.length >= 4;
+      r.NODIG_BELASTING = genoeg ? Math.min(45, 0.4 * (dagen[i - 1].load || 0)) / 60 : null; r.NODIG_SCHULD = genoeg ? Math.min(1, Math.max(0, (8 - vorige.reduce((a, v) => a + v, 0) / vorige.length) / 2)) : null;
+      r.BEHOEFTE = genoeg ? 8 + r.NODIG_BELASTING + r.NODIG_SCHULD : null; r.GEHAALD = genoeg && r.SLEEP_DURATION != null ? Math.min(100, Math.round((100 * r.SLEEP_DURATION) / r.BEHOEFTE)) : null;
+    });
+    return dagen;
   },
 });
 dash.calc('weekreeks', {

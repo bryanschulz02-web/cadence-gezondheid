@@ -29,6 +29,7 @@ const number = (text, unit) => h('span', 'number', text, unit && unit !== '%' ? 
 // Welke metingen er zijn, met naam, eenheid en opmaak
 const M = {
   EFFICIENTIE: {naam: 'Efficiëntie', eenheid: '%', fmt: 'd0', icon: 'meter'},
+  GEHAALD: {naam: 'Geslapen tegenover nodig', eenheid: '%', fmt: 'd0', icon: 'maan'},
   HRV_LAST_NIGHT_AVG: {naam: 'HRV', eenheid: 'ms', fmt: 'd0', icon: 'puls'},
   HR_REST: {naam: 'Rusthartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
   herstel: {naam: 'Herstel', eenheid: '%', fmt: 'd0', icon: 'puls'},
