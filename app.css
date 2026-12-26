@@ -269,3 +269,13 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .ring .doelvak { stroke: color-mix(in srgb, var(--muted) 55%, var(--track)); stroke-linecap: butt; }
 #dash-root .ring .doelstreep { stroke: var(--text); stroke-linecap: butt; }
 #dash-root .ringuitleg { margin: 6px auto 0; max-width: 34ch; text-align: center; font-size: 13px; line-height: 18px; }
+/* Levende vorm voor de lichaamsleeftijd */
+#dash-root .ring .levend { position: absolute; inset: 0; width: 100%; height: 100%; }
+#dash-root .ring.leeft > svg { visibility: hidden; }
+#dash-root #leeftijd .summary .ring.leeft { --size: clamp(270px, 82vw, 330px); }
+#dash-root .ring.leeft .number { font-size: 21cqw; }
+#dash-root #leeftijd .ring.leeft .content { gap: 3.4cqw; }
+#dash-root #leeftijd .ring.leeft .levensub { margin-top: -1.6cqw; }
+#dash-root .levensub { font-size: 14px; line-height: 18px; font-weight: 700; }
+#dash-root #healthspan .ring.leeft { --size: 124px; }
+@media screen and (min-width: 760px) { #dash-root #leeftijd .summary .ring.leeft { --size: 270px; } #dash-root #healthspan .ring.leeft { --size: 170px; } }

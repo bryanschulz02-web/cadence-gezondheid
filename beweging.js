@@ -35,7 +35,7 @@
   /* ---------- stilstaand beeld van een scherm ---------- */
   const kaal = (n) => { [n, ...n.querySelectorAll('*')].forEach((e) => { ['data-draw', 'data-ring', 'data-goal', 'data-badge', 'data-state', 'data-step', 'data-metric', 'data-period'].forEach((k) => e.removeAttribute(k)); e.classList.remove('druk', 'wacht'); }); return n; };
   const beeld = (id, scroll, balk = true) => {
-    const p = kaal(pagina(id).cloneNode(true)); p.hidden = false; p.removeAttribute('style');
+    const p = kaal(pagina(id).cloneNode(true)); p.hidden = false; p.removeAttribute('style'); window.kopieerDoek?.(pagina(id), p);
     const b = el('app' + (TABS.includes(id) ? '' : ' in-detail'), balk && TABS.includes(id) && kaal(app.querySelector('.bar').cloneNode(true)), p);
     if (id === 'home') { const d = p.querySelector('.dials'); d.style.position = 'relative'; d.style.top = Math.max(0, scroll + (balk ? 0 : app.querySelector('.bar').offsetHeight)) + 'px'; if (id === current && ingeklapt()) b.classList.add('ingeklapt'); } // de ringen staan vast, ook in het stilstaande beeld
     b.style.top = -scroll + 'px'; return b;
