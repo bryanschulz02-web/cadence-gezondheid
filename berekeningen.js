@@ -486,11 +486,11 @@ dash.calc('plan', {
 });
 dash.calc('vanavond', {
   title: 'Bedtijd voor 8 uur slaap',
-  description: 'Je gemiddelde opstaantijd van 30 nachten min 8 uur, afgerond op 5 minuten.',
+  description: 'Je gemiddelde opstaantijd van 30 nachten min 7,5 uur, afgerond op 5 minuten.',
   inputs: ['bedtijd'],
   fn: (bedtijd) => {
     if (!bedtijd[0].op) return [{bed: null, op: null}];
-    const m = (((Math.round((Number(bedtijd[0].op.slice(0, 2)) * 60 + Number(bedtijd[0].op.slice(3)) - 480) / 5) * 5) % 1440) + 1440) % 1440;
+    const m = (((Math.round((Number(bedtijd[0].op.slice(0, 2)) * 60 + Number(bedtijd[0].op.slice(3)) - 450) / 5) * 5) % 1440) + 1440) % 1440;
     return [{bed: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), op: bedtijd[0].op}];
   },
 });
@@ -539,8 +539,8 @@ dash.calc('dagreeks', {
     });
     dagen.forEach((r, i) => {
       const vorige = dagen.slice(Math.max(0, i - 7), i).map((q) => q.SLEEP_DURATION).filter((v) => v != null), genoeg = vorige.length >= 4;
-      r.NODIG_BELASTING = genoeg ? Math.min(45, 0.4 * (dagen[i - 1].load || 0)) / 60 : null; r.NODIG_SCHULD = genoeg ? Math.min(1, Math.max(0, (8 - vorige.reduce((a, v) => a + v, 0) / vorige.length) / 2)) : null;
-      r.BEHOEFTE = genoeg ? 8 + r.NODIG_BELASTING + r.NODIG_SCHULD : null; r.GEHAALD = genoeg && r.SLEEP_DURATION != null ? Math.min(100, Math.round((100 * r.SLEEP_DURATION) / r.BEHOEFTE)) : null;
+      r.NODIG_BELASTING = genoeg ? Math.min(30, 0.25 * (dagen[i - 1].load || 0)) / 60 : null; r.NODIG_SCHULD = genoeg ? Math.min(1, Math.max(0, (7.5 - vorige.reduce((a, v) => a + v, 0) / vorige.length) / 2)) : null;
+      r.BEHOEFTE = genoeg ? 7.5 + r.NODIG_BELASTING + r.NODIG_SCHULD : null; r.GEHAALD = genoeg && r.SLEEP_DURATION != null ? Math.min(100, Math.round((100 * r.SLEEP_DURATION) / r.BEHOEFTE)) : null;
     });
     return dagen;
   },

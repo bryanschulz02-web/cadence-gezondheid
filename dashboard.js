@@ -111,10 +111,10 @@ const smooth = (p) => { // zelfde vloeiende lijn als charts.js: nooit voorbij de
 };
 let count = 0;
 const frame = (el, label, guides, text) => {
-  const W = Math.max(200, el.clientWidth), H = Math.max(110, el.clientHeight), left = Math.max(...guides.map((g) => text(g).length)) * 6.4 + 10;
+  const W = Math.max(200, el.clientWidth), H = Math.max(110, el.clientHeight), left = 42; // vast, zodat elke grafiek op dezelfde lijn begint
   const svg = s('svg', {class: 'chart', role: 'img', 'aria-label': label, viewBox: `0 0 ${W} ${H}`, fill: 'none'});
   el.replaceChildren(svg);
-  return {svg, W, H, left, top: 10, bottom: H - 26, right: W - 8};
+  return {svg, W, H, left, top: 10, bottom: H - 26, right: W};
 };
 // Aanwijzen met muis of vinger: toont datum en waarde van het dichtstbijzijnde punt
 const probe = (el, f, xs, text) => {

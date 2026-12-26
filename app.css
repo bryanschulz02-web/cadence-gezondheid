@@ -222,3 +222,16 @@ body { margin: 0; background: #101518; }
 #dash-root #slaapnodig p.muted { margin: 0; }
 #dash-root { --basis: color-mix(in srgb, var(--muted) 45%, transparent); }
 @media screen and (min-width: 1100px) { #dash-root .detail .stack > :is(#w-ritme, #belasting7) { grid-column: 1 / -1; } }
+/* Trendkaart: in elke periode en bij elke meting dezelfde plek voor kop, zin, legenda en grafiek */
+#dash-root .trendcijfer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; min-height: 48px; }
+#dash-root .trend .trendcijfer .number.big { margin: 0; }
+#dash-root .trend [data-draw=trendlegenda] { min-height: 16px; }
+#dash-root .trend [data-draw=trendlegenda]:empty { display: flex; }
+#dash-root .card p.trendzin { min-height: 42px; }
+#dash-root .blik .tap { width: 40px; }
+#dash-root .blik .tap:first-child { margin-left: -10px; } #dash-root .blik .tap:last-child { margin-right: -10px; }
+@media screen and (max-width: 759px) {
+  #dash-root .trend-head { display: block; margin-bottom: 14px; }
+  #dash-root .trendkies { max-width: none; margin-top: 12px; }
+}
+@media screen and (min-width: 760px) { #dash-root .trendkop { flex: 1 1 300px; } #dash-root .trendcijfer { justify-content: flex-start; } }
