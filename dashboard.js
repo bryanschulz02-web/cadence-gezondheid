@@ -53,7 +53,7 @@ const SHARE = {rem: 'REM-aandeel', diep: 'Diep aandeel'}; // in het overzicht al
 
 /* ---------- ringen, tegels en doelen ---------- */
 const first = (id, key, value) => rows(id).find((r) => r[key] === value);
-const band = (v) => (v >= 95 ? 'var(--recovery-high)' : v >= 85 ? 'var(--recovery-mid)' : 'var(--recovery-low)');
+const band = (v) => (v >= 67 ? 'var(--recovery-high)' : v >= 34 ? 'var(--recovery-mid)' : 'var(--recovery-low)');
 const RING = {
   slaap: () => [first('ringen', 'ring', 'slaap')?.waarde, 'var(--sleep)'],
   belasting: () => { const v = first('ringen', 'ring', 'belasting')?.waarde; return [v == null ? null : (100 * v) / 21, 'var(--strain)']; },

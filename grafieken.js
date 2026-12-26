@@ -4,7 +4,7 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
   const SLAAP = 'var(--sleep)', LIJN = 'var(--recovery)', STAAF = 'var(--strain)';
   const SOORT = {
     HRV_LAST_NIGHT_AVG: {soort: 'lijn', goed: 1, band: true}, HR_REST: {soort: 'lijn', goed: -1, band: true}, RESPIRATION_RATE_AVG: {soort: 'lijn', goed: 0, band: true},
-    herstel: {soort: 'staaf', goed: 1, kleur: (v) => band(v)}, SLEEP_DURATION: {soort: 'staaf', goed: 1, kleur: () => SLAAP, doel: 7, doeltekst: '7 uur'}, SLEEP_SCORE: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100}, REGELMAAT: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100},
+    herstel: {soort: 'staaf', goed: 1, kleur: (v) => band(v), top: 100}, SLEEP_DURATION: {soort: 'staaf', goed: 1, kleur: () => SLAAP, doel: 7, doeltekst: '7 uur'}, SLEEP_SCORE: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100}, REGELMAAT: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100},
     rem: {soort: 'stapel', goed: 1}, diep: {soort: 'stapel', goed: 1}, EFFICIENTIE: {soort: 'lijn', goed: 1, grens: [85, 'Goed vanaf 85%']},
     GEHAALD: {soort: 'behoefte', goed: 1}, DAILY_STEPS: {soort: 'staaf', goed: 1, kleur: () => STAAF, doel: 8000, doeltekst: '8.000'}, INSPANNING: {soort: 'staaf', goed: 0, kleur: () => STAAF, top: 21}, TRAINING: {soort: 'week', goed: 1, doel: 150, doeltekst: '150 min'},
     fitness: {soort: 'twee', goed: 1}, fatigue: {soort: 'twee', goed: 0}, form: {soort: 'lijn', goed: 0, vast: [-20, 25], bandnaam: 'In balans'}, VO2MAX: {soort: 'trap', goed: 1},
@@ -176,13 +176,25 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
       baan('', [7.5, 'var(--basis)'], [r.NODIG_BELASTING, STAAF], [r.NODIG_SCHULD, 'var(--awake)']), h('div', 'nodigrij', h('span', 'label', 'Nodig'), h('span', 'number', F.uur.format(r.BEHOEFTE))),
       h('div', 'nodigdelen', regel('var(--basis)', 'Basis', 7.5), regel(STAAF, 'Training van de dag ervoor', r.NODIG_BELASTING, true), regel('var(--awake)', 'Slaaptekort van 7 nachten', r.NODIG_SCHULD, true)), h('p', 'muted', 'Eigen schatting, geen meting van Garmin.'));
   });
+  /* ---------- herstel van één nacht ---------- */
+  const nachtvergelijk = () => { const l = rows('halfjaarTot'), r = l[l.length - 1]; if (!r) return null; const t = Date.parse(r.date), voor = l.filter((q) => { const g = (t - Date.parse(q.date)) / DAG; return g >= 1 && g <= 30; }), g30 = (k) => gem(voor.map((q) => q[k]).filter((v) => v != null)); return {r, g30}; };
+  dash.draw('herstelzin', (el) => {
+    const v = first('ringen', 'ring', 'herstel')?.waarde, n = nachtvergelijk(); if (!n) return; if (v == null) { el.textContent = n.r.HRV_LAST_NIGHT_AVG == null ? 'De nacht van deze dag is nog niet binnen.' : 'Nog te weinig nachten voor een score.'; return; }
+    const h = Math.round(n.r.HRV_LAST_NIGHT_AVG), hg = Math.round(n.g30('HRV_LAST_NIGHT_AVG')), p = Math.round(n.r.HR_REST - n.g30('HR_REST')), hz = h === hg ? 'Je HRV was gelijk aan je laatste 30 dagen' : `Je HRV was ${h > hg ? 'hoger' : 'lager'} dan in je laatste 30 dagen`;
+    el.textContent = `${v >= 67 ? 'Goed hersteld.' : v >= 34 ? 'Redelijk hersteld.' : 'Weinig hersteld.'} ${hz}${p ? `, je rusthartslag ${Math.abs(p)} ${Math.abs(p) === 1 ? 'slag' : 'slagen'} ${p > 0 ? 'hoger' : 'lager'}` : ''}.`;
+  });
+  dash.draw('herstellang', (el) => { const o = rows('oordeelVandaag')[0]; el.textContent = o ? 'Over de laatste 7 dagen, tegenover je half jaar: ' + o.zin : ''; });
+  dash.draw('herstelnacht', (el) => {
+    const n = nachtvergelijk(); if (!n || dash.data('halfjaarTot').status !== 'ok') return;
+    list(el, 'halfjaarTot', [['HRV_LAST_NIGHT_AVG', 1, 0.05], ['HR_REST', -1, 0.03], ['SLEEP_DURATION', 1, 0.05], ['RESPIRATION_RATE_AVG', -1, 0.05]].map(([id, goed, grens]) => { const nu = n.r[id], basis = n.g30(id); if (nu == null || basis == null) return {id, nu: nu ?? null, basis: null, pijl: 'gelijk', stand: 'gelijk'}; const d = nu - basis; return {id, nu, basis, pijl: d > 0 ? 'op' : d < 0 ? 'neer' : 'gelijk', stand: Math.abs(d) <= basis * grens ? 'gelijk' : d * goed > 0 ? 'goed' : 'letop'}; }), metric, 'Nog te weinig data.');
+  });
   /* ---------- belasting van de dag: bereik en doel in de ring, en één zin ---------- */
-  const dagbelasting = () => { const r = first('ringen', 'ring', 'belasting') || {}, dag = rows('halfjaarTot').slice(-1)[0]?.date; return {v: r.waarde, b: r.bereik, nu: dag === dash.params().end}; };
+  const dagbelasting = () => { const r = first('ringen', 'ring', 'belasting') || {}, dag = rows('halfjaarTot').slice(-1)[0]?.date; return {v: r.waarde, b: r.bereik, begrensd: r.begrensd, nu: dag === dash.params().end}; };
   dash.onData(() => { const {b} = dagbelasting(), d = (x) => (100 * x) / 21; all('.doelvak, .doelstreep').forEach((c) => { const vlak = c.matches('.doelvak'), van = b && (vlak ? d(b[0]) : d((b[0] + b[1]) / 2) - 0.45), lang = b && (vlak ? d(b[1] - b[0]) : 0.9); c.style.strokeDasharray = b ? `${lang} ${100 - lang}` : '0 100'; c.style.strokeDashoffset = b ? -van : 0; }); all('[data-ring=belasting]').forEach((r) => r.classList.toggle('zonderdoel', !b)); });
   dash.draw('belastingzin', (el) => {
-    const {v, b, nu} = dagbelasting(); if (v == null) { el.textContent = 'De belasting van deze dag is niet bekend.'; return; } if (!b) { el.textContent = 'Nog te weinig nachten voor een doel.'; return; }
+    const {v, b, nu, begrensd} = dagbelasting(); if (v == null) { el.textContent = 'De belasting van deze dag is niet bekend.'; return; } if (!b) { el.textContent = 'Nog geen doel: je herstel van deze dag is niet bekend.'; return; }
     const t = `${b[0]} tot ${b[1]}`; if (!nu) { el.textContent = `Je kwam op ${F.d1.format(v)}. Je bereik was ${t}.`; return; }
-    el.textContent = v > b[1] ? `Je zit boven je bereik van ${t}. Doe nu rustig aan.` : b[0] === 6 ? `Je herstel is laag. Blijf vandaag onder de ${b[1]}.` : v >= b[0] ? `Je zit in je bereik van ${t}.` : b[0] === 10 ? `Je kunt een gemiddelde inspanning aan: ${t}.` : `Je bent goed hersteld: ${t} kan vandaag.`;
+    el.textContent = v > b[1] ? `Je zit boven je bereik van ${t}. Doe nu rustig aan.` : b[0] === 6 && !begrensd ? `Je herstel is laag. Blijf vandaag onder de ${b[1]}.` : v >= b[0] ? `Je zit in je bereik van ${t}.` : begrensd ? `Je nacht was ${b[0] === 10 ? 'goed' : 'redelijk'}, maar je HRV is al langer laag. Houd het vandaag op ${t}.` : b[0] === 10 ? `Je kunt een gemiddelde inspanning aan: ${t}.` : `Je bent goed hersteld: ${t} kan vandaag.`;
   });
   dash.draw('belastinguitleg', (el) => { const {b} = dagbelasting(); el.textContent = b ? `Van 0 tot 21. Grijs is je bereik van ${b[0]} tot ${b[1]}, het streepje je doel.` : 'Van 0 tot 21.'; });
   /* ---------- slaapfases van één nacht, naast wat voor jou normaal is ---------- */

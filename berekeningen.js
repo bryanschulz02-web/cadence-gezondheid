@@ -186,19 +186,29 @@ dash.calc('normaal', {
 });
 const inspanning = (load, stappen) => Math.min(21, Math.round((210 * Math.log(1 + ((load || 0) + (1.5 * (stappen || 0)) / 1000) / 8)) / Math.log(51)) / 10);
 // Bereik en streepje horen bij je herstel: groen 14 tot 17, geel 10 tot 13, daaronder 6 tot 9 (eigen keuze)
-const bereikVoor = (herstel) => (herstel == null ? null : herstel >= 95 ? [14, 17] : herstel >= 85 ? [10, 13] : [6, 9]);
+// Is je HRV al langer laag en je rusthartslag hoog (langLaag), dan één trede lager
+const bereikVoor = (herstel, langLaag) => (herstel == null ? null : [[6, 9], [10, 13], [14, 17]][Math.max(0, (herstel >= 67 ? 2 : herstel >= 34 ? 1 : 0) - (langLaag ? 1 : 0))]);
+// Herstel van één nacht, 1 tot 99: HRV 65%, rusthartslag 20% en slaap 15%, tegenover je eigen 30 dagen ervoor (minstens 14 nachten)
+const herstelVan = (dagen, i) => {
+  const r = dagen[i], t = r && Date.parse(r.date); if (!r || r.HRV_LAST_NIGHT_AVG == null || r.HR_REST == null) return null;
+  const voor = []; for (let k = i - 1; k >= 0 && (t - Date.parse(dagen[k].date)) / 864e5 <= 30; k--) voor.push(dagen[k]);
+  const stand = (l) => { const g = l.reduce((a, v) => a + v, 0) / l.length; return [g, Math.sqrt(l.reduce((a, v) => a + (v - g) ** 2, 0) / l.length)]; }, klem = (v, a, b) => Math.max(a, Math.min(b, v));
+  const h = voor.map((q) => q.HRV_LAST_NIGHT_AVG).filter((v) => v > 0).map(Math.log), p = voor.map((q) => q.HR_REST).filter((v) => v != null); if (h.length < 14 || p.length < 14) return null;
+  const [hg, hs] = stand(h), [pg, ps] = stand(p), z = 0.65 * klem((Math.log(r.HRV_LAST_NIGHT_AVG) - hg) / Math.max(0.08, hs), -2.5, 2.5) + 0.2 * klem((pg - r.HR_REST) / Math.max(1.5, ps), -2.5, 2.5) + 0.15 * klem((r.SLEEP_DURATION ?? 7.5) - 7.5, -2, 1);
+  return Math.round(klem(100 / (1 + Math.exp(-1.7 * (0.95 * z + 0.2))), 1, 99));
+};
 dash.calc('ringen', {
   title: 'Drie ringen',
-  description: 'Laatste slaapscore, gemiddelde HRV van 7 dagen als percentage van het half jaar ervoor, en de belasting van de dag van 0 tot 21.',
+  description: 'Laatste slaapscore, herstel van de laatste nacht, en de belasting van de dag van 0 tot 21.',
   inputs: ['halfjaarTot', 'normaal', 'belastingTot'],
   fn: (halfjaar, normaal, belasting) => {
     const sleep = halfjaar.filter((r) => r.SLEEP_SCORE != null).pop();
     const hrv = normaal.find((r) => r.metric === 'HRV_LAST_NIGHT_AVG');
-    const vandaag = halfjaar[halfjaar.length - 1], day = belasting.length && belasting[0].date <= vandaag.date ? belasting.find((r) => r.date === vandaag.date) || {load: 0} : null;
+    const vandaag = halfjaar[halfjaar.length - 1], herstelNu = herstelVan(halfjaar, halfjaar.length - 1), rust = normaal.find((r) => r.metric === 'HR_REST'), langLaag = !!(hrv?.let_op && rust?.let_op), day = belasting.length && belasting[0].date <= vandaag.date ? belasting.find((r) => r.date === vandaag.date) || {load: 0} : null;
     return [
       {ring: 'slaap', waarde: sleep ? sleep.SLEEP_SCORE : null},
-      {ring: 'herstel', waarde: hrv ? hrv.procent : null},
-      {ring: 'belasting', waarde: day ? inspanning(day.load, vandaag.DAILY_STEPS) : null, bereik: bereikVoor(hrv ? hrv.procent : null)},
+      {ring: 'herstel', waarde: herstelNu},
+      {ring: 'belasting', waarde: day ? inspanning(day.load, vandaag.DAILY_STEPS) : null, bereik: bereikVoor(herstelNu, langLaag), begrensd: langLaag && herstelNu >= 34},
     ];
   },
 });
@@ -349,13 +359,13 @@ dash.calc('oordeelVandaag', {
     const streak = (r, bad) => { let n = 0; for (let i = perWeek.length - 1; i >= 0 && perWeek[i][r.metric] != null && bad(perWeek[i][r.metric]); i--) n++; return n; };
     const wh = hrv.let_op ? streak(hrv, (v) => v < hrv.laag) : 0, wr = rust.let_op ? streak(rust, (v) => v > rust.hoog) : 0, weken = Math.max(wh, wr);
     const slaap = known.some((r) => r.let_op && r.metric.startsWith('SLEEP_'));
-    const stand = hrv.let_op && rust.let_op ? 'Herstel onder je normaal' : hrv.let_op || rust.let_op ? 'Herstel iets onder je normaal' : slaap ? 'Slaap onder je normaal' : 'Alles binnen je normaal';
+    const stand = hrv.let_op && rust.let_op ? 'Deze week onder je normaal' : hrv.let_op || rust.let_op ? 'Deze week iets onder je normaal' : slaap ? 'Je slaap is deze week onder je normaal' : 'Deze week binnen je normaal';
     const d = hrv.procent - 100, slagen = Math.round(rust.nu - rust.midden);
     const zin = (d === 0 ? 'HRV precies op je normaal' : 'HRV ' + Math.abs(d) + '% ' + (d < 0 ? 'onder' : 'boven') + ' je normaal') + (wh >= 2 ? ', al\u00a0' + wh + '\u00a0weken.' : '.')
       + (rust.let_op ? ' Rusthartslag ' + slagen + (slagen === 1 ? ' slag' : ' slagen') + ' hoger.' : '');
     const pct = (m) => { const q = get(m); return q ? (q.procent > 100 ? '+' : q.procent < 100 ? '-' : '') + Math.abs(q.procent - 100) + '%' : null; };
     const feiten = [['HRV', 'HRV_LAST_NIGHT_AVG'], ['rusthartslag', 'HR_REST'], ['slaap', 'SLEEP_DURATION']].filter(([, m]) => get(m)).map(([n, m]) => n + ' ' + pct(m)).join(', ');
-    return [{feiten, kop: weken >= 2 ? 'Herstel al ' + weken + ' weken onder je normaal' : stand, zin}];
+    return [{feiten, kop: weken >= 2 ? 'Al ' + weken + ' weken onder je normaal' : stand, zin}];
   },
 });
 dash.calc('fasen', {
@@ -462,16 +472,9 @@ dash.calc('monitor', {
 });
 dash.calc('herstelPerDag', {
   title: 'Herstel per dag',
-  description: 'Voor elke dag het gemiddelde HRV van 7 dagen als percentage van alles ervoor, zoals in de ring.',
+  description: 'Per nacht een score van 1 tot 99: HRV, rusthartslag en slaap tegenover je eigen 30 dagen ervoor.',
   inputs: ['halfjaarTot'],
-  fn: (halfjaarTot) => {
-    const hrv = halfjaarTot.filter((r) => r.HRV_LAST_NIGHT_AVG != null).map((r) => ({t: Date.parse(r.date) / 864e5, v: r.HRV_LAST_NIGHT_AVG}));
-    const mean = (l) => l.reduce((t, r) => t + r.v, 0) / l.length;
-    return halfjaarTot.map((r) => {
-      const t = Date.parse(r.date) / 864e5, week = hrv.filter((q) => q.t <= t && t - q.t < 7), base = hrv.filter((q) => t - q.t >= 7);
-      return {date: r.date, herstel: week.length >= 3 && base.length >= 30 ? Math.round((100 * mean(week)) / mean(base)) : null};
-    });
-  },
+  fn: (halfjaarTot) => halfjaarTot.map((r, i) => ({date: r.date, herstel: herstelVan(halfjaarTot, i)})),
 });
 dash.calc('plan', {
   title: 'Weekdoelen',
