@@ -23,7 +23,7 @@ dash.loader('activiteiten', {
   description: 'Neemt de lijst met activiteiten uit het antwoord.',
   fn: ({answer}) => {
     if (!answer || !Array.isArray(answer.activities)) throw new Error('OpenAthlete gaf geen activiteiten terug.');
-    const cols = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load', 'maxHeartRate', 'avgPace', 'avgSpeedKmh', 'avgPower'];
+    const cols = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load', 'maxHeartRate', 'avgPace', 'avgSpeedKmh', 'avgPower', 'rpe'];
     return {columns: cols, truncated: !!answer.truncated, rows: answer.activities.map((a) => Object.fromEntries(cols.map((c) => [c, a[c] ?? null])))};
   },
 });
@@ -90,7 +90,7 @@ dash.loader('trainingen', {
   description: 'Neemt per activiteit de datum, starttijd, minuten en hartslag.',
   fn: ({answer}) => {
     if (!answer || !Array.isArray(answer.activities)) throw new Error('OpenAthlete gaf geen activiteiten terug.');
-    const cols = ['eventId', 'date', 'start', 'sport', 'movingMinutes', 'avgHeartRate'];
+    const cols = ['eventId', 'date', 'start', 'sport', 'movingMinutes', 'avgHeartRate', 'load', 'rpe'];
     return {columns: cols, truncated: !!answer.truncated, rows: answer.activities.map((a) => Object.fromEntries(cols.map((c) => [c, a[c] ?? null])))};
   },
 });
@@ -185,6 +185,14 @@ dash.calc('normaal', {
   }),
 });
 const inspanning = (load, stappen) => Math.min(21, Math.round((210 * Math.log(1 + ((load || 0) + (1.5 * (stappen || 0)) / 1000) / 8)) / Math.log(51)) / 10);
+// Bij krachttraining blijft de hartslag laag. Daarom telt de duur (tot 90 minuten) keer hoe zwaar het voelde (1 tot 10, zonder antwoord 6), als dat hoger uitkomt
+const isKracht = (r) => r.sport === 'STRENGTH' || r.sport === 'WEIGHT_TRAINING';
+const telLoad = (r) => (isKracht(r) ? Math.max(r.load || 0, 0.24 * Math.min(90, r.movingMinutes || 0) * (r.rpe || 6)) : r.load);
+const krachtErbij = (dag) => {
+  const d = dash.data('trainingen'), l = [];
+  if (d.status === 'ok') for (const r of d.data) if (r.date === dag && isKracht(r) && !l.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) l.push(r);
+  return l.reduce((t, r) => t + telLoad(r) - (r.load || 0), 0);
+};
 // Bereik en streepje horen bij je herstel: groen 14 tot 17, geel 10 tot 13, daaronder 6 tot 9 (eigen keuze)
 // Is je HRV al langer laag en je rusthartslag hoog (langLaag), dan één trede lager
 const bereikVoor = (herstel, langLaag) => (herstel == null ? null : [[6, 9], [10, 13], [14, 17]][Math.max(0, (herstel >= 67 ? 2 : herstel >= 34 ? 1 : 0) - (langLaag ? 1 : 0))]);
@@ -208,7 +216,7 @@ dash.calc('ringen', {
     return [
       {ring: 'slaap', waarde: sleep ? sleep.SLEEP_SCORE : null},
       {ring: 'herstel', waarde: herstelNu},
-      {ring: 'belasting', waarde: day ? inspanning(day.load, vandaag.DAILY_STEPS) : null, bereik: bereikVoor(herstelNu, langLaag), begrensd: langLaag && herstelNu >= 34},
+      {ring: 'belasting', waarde: day ? inspanning((day.load || 0) + krachtErbij(vandaag.date), vandaag.DAILY_STEPS) : null, bereik: bereikVoor(herstelNu, langLaag), begrensd: langLaag && herstelNu >= 34},
     ];
   },
 });
@@ -541,7 +549,7 @@ dash.calc('dagreeks', {
       const f = n.get(r.date) || {}, l = b.get(r.date) || {}; vo2 = r.VO2MAX ?? vo2;
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
         rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
-        INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? inspanning(l.load, r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
+        INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? inspanning((l.load || 0) + krachtErbij(r.date), r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
     });
     dagen.forEach((r, i) => {
       const vorige = dagen.slice(Math.max(0, i - 7), i).map((q) => q.SLEEP_DURATION).filter((v) => v != null), genoeg = vorige.length >= 4;
