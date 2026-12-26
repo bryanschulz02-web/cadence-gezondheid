@@ -265,3 +265,7 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
   #dash-root .dials.klein :is(.ring, .label)::after { content: ""; position: absolute; inset: -14px -10px; }
   #dash-root .dials.klein .ring::after { inset: -60%; }
 }
+/* Belasting: grijs bereik en wit streepje in de ring */
+#dash-root .ring .doelvak { stroke: color-mix(in srgb, var(--muted) 55%, var(--track)); stroke-linecap: butt; }
+#dash-root .ring .doelstreep { stroke: var(--text); stroke-linecap: butt; }
+#dash-root .ringuitleg { margin: 6px auto 0; max-width: 34ch; text-align: center; font-size: 13px; line-height: 18px; }

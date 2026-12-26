@@ -184,18 +184,21 @@ dash.calc('normaal', {
     return {metric, nu: round(nu), midden: round(midden), laag: round(midden - sd), hoog: round(midden + sd), status, let_op: status === slecht ? 1 : 0, procent: Math.round((100 * nu) / midden)};
   }),
 });
+const inspanning = (load, stappen) => Math.min(21, Math.round((210 * Math.log(1 + ((load || 0) + (1.5 * (stappen || 0)) / 1000) / 8)) / Math.log(51)) / 10);
+// Bereik en streepje horen bij je herstel: groen 14 tot 17, geel 10 tot 13, daaronder 6 tot 9 (eigen keuze)
+const bereikVoor = (herstel) => (herstel == null ? null : herstel >= 95 ? [14, 17] : herstel >= 85 ? [10, 13] : [6, 9]);
 dash.calc('ringen', {
   title: 'Drie ringen',
-  description: 'Laatste slaapscore, gemiddelde HRV van 7 dagen als percentage van het half jaar ervoor, en vermoeidheid als percentage van fitheid.',
+  description: 'Laatste slaapscore, gemiddelde HRV van 7 dagen als percentage van het half jaar ervoor, en de belasting van de dag van 0 tot 21.',
   inputs: ['halfjaarTot', 'normaal', 'belastingTot'],
   fn: (halfjaar, normaal, belasting) => {
     const sleep = halfjaar.filter((r) => r.SLEEP_SCORE != null).pop();
     const hrv = normaal.find((r) => r.metric === 'HRV_LAST_NIGHT_AVG');
-    const day = belasting[belasting.length - 1];
+    const vandaag = halfjaar[halfjaar.length - 1], day = belasting.length && belasting[0].date <= vandaag.date ? belasting.find((r) => r.date === vandaag.date) || {load: 0} : null;
     return [
       {ring: 'slaap', waarde: sleep ? sleep.SLEEP_SCORE : null},
       {ring: 'herstel', waarde: hrv ? hrv.procent : null},
-      {ring: 'belasting', waarde: day && day.fitness > 0 ? Math.round((100 * day.fatigue) / day.fitness) : null},
+      {ring: 'belasting', waarde: day ? inspanning(day.load, vandaag.DAILY_STEPS) : null, bereik: bereikVoor(hrv ? hrv.procent : null)},
     ];
   },
 });
@@ -535,7 +538,7 @@ dash.calc('dagreeks', {
       const f = n.get(r.date) || {}, l = b.get(r.date) || {}; vo2 = r.VO2MAX ?? vo2;
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
         rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
-        REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
+        INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? inspanning(l.load, r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
     });
     dagen.forEach((r, i) => {
       const vorige = dagen.slice(Math.max(0, i - 7), i).map((q) => q.SLEEP_DURATION).filter((v) => v != null), genoeg = vorige.length >= 4;

@@ -6,7 +6,7 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
     HRV_LAST_NIGHT_AVG: {soort: 'lijn', goed: 1, band: true}, HR_REST: {soort: 'lijn', goed: -1, band: true}, RESPIRATION_RATE_AVG: {soort: 'lijn', goed: 0, band: true},
     herstel: {soort: 'staaf', goed: 1, kleur: (v) => band(v)}, SLEEP_DURATION: {soort: 'staaf', goed: 1, kleur: () => SLAAP, doel: 7, doeltekst: '7 uur'}, SLEEP_SCORE: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100}, REGELMAAT: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100},
     rem: {soort: 'stapel', goed: 1}, diep: {soort: 'stapel', goed: 1}, EFFICIENTIE: {soort: 'lijn', goed: 1, grens: [85, 'Goed vanaf 85%']},
-    GEHAALD: {soort: 'behoefte', goed: 1}, DAILY_STEPS: {soort: 'staaf', goed: 1, kleur: () => STAAF, doel: 8000, doeltekst: '8.000'}, load: {soort: 'staaf', goed: 0, kleur: () => STAAF, nul: true}, TRAINING: {soort: 'week', goed: 1, doel: 150, doeltekst: '150 min'},
+    GEHAALD: {soort: 'behoefte', goed: 1}, DAILY_STEPS: {soort: 'staaf', goed: 1, kleur: () => STAAF, doel: 8000, doeltekst: '8.000'}, INSPANNING: {soort: 'staaf', goed: 0, kleur: () => STAAF, top: 21}, TRAINING: {soort: 'week', goed: 1, doel: 150, doeltekst: '150 min'},
     fitness: {soort: 'twee', goed: 1}, fatigue: {soort: 'twee', goed: 0}, form: {soort: 'lijn', goed: 0, vast: [-20, 25], bandnaam: 'In balans'}, VO2MAX: {soort: 'trap', goed: 1},
   };
   const gem = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null), DAG = 864e5;
@@ -46,7 +46,7 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
     const span = M[key]?.span || 0, mid = (Math.min(...v) + Math.max(...v)) / 2, lo = Math.min(...v, mid - span / 2), hi = Math.max(...v, mid + span / 2), ruw = Math.max((hi - lo) / 4, 0.4), p = 10 ** Math.floor(Math.log10(ruw)), stap = Math.max(1, [1, 2, 5, 10].map((k) => k * p).find((q) => q >= ruw * 0.8));
     const min = Math.floor(lo / stap) * stap, max = Math.max(Math.ceil(hi / stap) * stap, min + stap); return {min, max, guides: Array.from({length: Math.round((max - min) / stap) + 1}, (_, i) => max - i * stap)};
   };
-  const nul = (v, top) => { if (top && Math.max(...v) <= top) return {min: 0, max: top, guides: [top, top / 2, 0]}; const sc = scale([0, ...v]); return {...sc, min: 0, guides: sc.guides.filter((g) => g >= 0)}; };
+  const nul = (v, top) => { if (top && Math.max(...v) <= top) return {min: 0, max: top, guides: top === 21 ? [21, 14, 7, 0] : [top, top / 2, 0]}; const sc = scale([0, ...v]); return {...sc, min: 0, guides: sc.guides.filter((g) => g >= 0)}; };
 
   const markeer = (f, n) => { const w = (f.right - f.left) / n; f.svg.prepend(s('path', {class: 'bereik', d: vak(plek(f, n - 1, n) - w * 0.46, f.top - 6, w * 0.92, f.bottom - f.top + 30, 6)})); };
   const lijn = (el, key, l, p) => {
@@ -149,7 +149,7 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
   all('.meetkeuze').forEach((k) => { k.append(...Object.keys(SOORT).map((id) => new Option(M[id].naam, id))); k.addEventListener('change', () => { blik.n = 0; dash.setParams({metric: k.value}); }); });
   dash.onData(() => all('.meetkeuze').forEach((k) => { k.value = trendKey(); }));
   dash.draw('herstelweek', (el) => teken(el, 'herstel', 7));
-  dash.draw('belastingweek', (el) => teken(el, 'load', 7));
+  dash.draw('belastingweek', (el) => teken(el, 'INSPANNING', 7));
   /* ---------- kleine grafieken op de andere schermen ---------- */
   dash.draw('mini', (el) => teken(el, el.dataset.metric, Number(el.dataset.days)));
   dash.draw('minilegenda', (el) => legenda(el, el.dataset.metric, Number(el.dataset.days)));
@@ -176,6 +176,15 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
       baan('', [7.5, 'var(--basis)'], [r.NODIG_BELASTING, STAAF], [r.NODIG_SCHULD, 'var(--awake)']), h('div', 'nodigrij', h('span', 'label', 'Nodig'), h('span', 'number', F.uur.format(r.BEHOEFTE))),
       h('div', 'nodigdelen', regel('var(--basis)', 'Basis', 7.5), regel(STAAF, 'Training van de dag ervoor', r.NODIG_BELASTING, true), regel('var(--awake)', 'Slaaptekort van 7 nachten', r.NODIG_SCHULD, true)), h('p', 'muted', 'Eigen schatting, geen meting van Garmin.'));
   });
+  /* ---------- belasting van de dag: bereik en doel in de ring, en één zin ---------- */
+  const dagbelasting = () => { const r = first('ringen', 'ring', 'belasting') || {}, dag = rows('halfjaarTot').slice(-1)[0]?.date; return {v: r.waarde, b: r.bereik, nu: dag === dash.params().end}; };
+  dash.onData(() => { const {b} = dagbelasting(), d = (x) => (100 * x) / 21; all('.doelvak, .doelstreep').forEach((c) => { const vlak = c.matches('.doelvak'), van = b && (vlak ? d(b[0]) : d((b[0] + b[1]) / 2) - 0.45), lang = b && (vlak ? d(b[1] - b[0]) : 0.9); c.style.strokeDasharray = b ? `${lang} ${100 - lang}` : '0 100'; c.style.strokeDashoffset = b ? -van : 0; }); all('[data-ring=belasting]').forEach((r) => r.classList.toggle('zonderdoel', !b)); });
+  dash.draw('belastingzin', (el) => {
+    const {v, b, nu} = dagbelasting(); if (v == null) { el.textContent = 'De belasting van deze dag is niet bekend.'; return; } if (!b) { el.textContent = 'Nog te weinig nachten voor een doel.'; return; }
+    const t = `${b[0]} tot ${b[1]}`; if (!nu) { el.textContent = `Je kwam op ${F.d1.format(v)}. Je bereik was ${t}.`; return; }
+    el.textContent = v > b[1] ? `Je zit boven je bereik van ${t}. Doe nu rustig aan.` : b[0] === 6 ? `Je herstel is laag. Blijf vandaag onder de ${b[1]}.` : v >= b[0] ? `Je zit in je bereik van ${t}.` : b[0] === 10 ? `Je kunt een gemiddelde inspanning aan: ${t}.` : `Je bent goed hersteld: ${t} kan vandaag.`;
+  });
+  dash.draw('belastinguitleg', (el) => { const {b} = dagbelasting(); el.textContent = b ? `Van 0 tot 21. Grijs is je bereik van ${b[0]} tot ${b[1]}, het streepje je doel.` : 'Van 0 tot 21.'; });
   /* ---------- slaapfases van één nacht, naast wat voor jou normaal is ---------- */
   dash.draw('slaapfasen', (el) => {
     const nacht = rows('laatsteNacht')[0], alle = rows('nachten'), i = alle.findIndex((r) => r.date === nacht?.date), n = alle[i]; if (dash.data('nachten').status === 'loading') return;

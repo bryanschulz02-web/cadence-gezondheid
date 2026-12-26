@@ -29,6 +29,7 @@ const number = (text, unit) => h('span', 'number', text, unit && unit !== '%' ? 
 // Welke metingen er zijn, met naam, eenheid en opmaak
 const M = {
   EFFICIENTIE: {naam: 'Efficiëntie', eenheid: '%', fmt: 'd0', icon: 'meter'},
+  INSPANNING: {naam: 'Belasting', eenheid: '', fmt: 'd1', icon: 'staven'},
   GEHAALD: {naam: 'Geslapen tegenover nodig', eenheid: '%', fmt: 'd0', icon: 'maan'},
   HRV_LAST_NIGHT_AVG: {naam: 'HRV', eenheid: 'ms', fmt: 'd0', icon: 'puls'},
   HR_REST: {naam: 'Rusthartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
@@ -55,7 +56,7 @@ const first = (id, key, value) => rows(id).find((r) => r[key] === value);
 const band = (v) => (v >= 95 ? 'var(--recovery-high)' : v >= 85 ? 'var(--recovery-mid)' : 'var(--recovery-low)');
 const RING = {
   slaap: () => [first('ringen', 'ring', 'slaap')?.waarde, 'var(--sleep)'],
-  belasting: () => [first('ringen', 'ring', 'belasting')?.waarde, 'var(--strain)'],
+  belasting: () => { const v = first('ringen', 'ring', 'belasting')?.waarde; return [v == null ? null : (100 * v) / 21, 'var(--strain)']; },
   herstel: () => { const v = first('ringen', 'ring', 'herstel')?.waarde; return [v, band(v)]; },
   leeftijd: () => [rows('lichaamsleeftijd')[0]?.ring, 'var(--recovery)'],
 };
@@ -227,7 +228,7 @@ dash.draw('vitals', (el) => list(el, 'normaal', rows('normaal'), (r) => {
 
 const SPORT = {RUNNING: ['Hardlopen', 'loop'], TRAIL_RUNNING: ['Trailrun', 'loop'], VIRTUAL_RUN: ['Loopband', 'loop'], CYCLING: ['Fietsen', 'fiets'], VIRTUAL_RIDE: ['Virtueel fietsen', 'fiets'], GRAVEL_RIDE: ['Gravel', 'fiets'], MOUNTAIN_BIKE_RIDE: ['Mountainbike', 'fiets'], SWIMMING: ['Zwemmen', 'zwem'], STRENGTH: ['Kracht', 'kracht'], WEIGHT_TRAINING: ['Kracht', 'kracht'], WORKOUT: ['Workout', 'kracht'], WALK: ['Wandelen', 'stappen'], HIKING: ['Hiken', 'stappen'], SOCCER: ['Voetbal', 'sport'], TRIATHLON: ['Triatlon', 'loop'], OTHER: ['Overig', 'sport']};
 const pill = (color, ic, value, naam, sub, times) => { const tag = h('span', 'tag', icon(ic), number(value)); tag.style.setProperty('--color', `var(${color})`); return h('a', 'pill', tag, h('span', 'label name', naam, sub ? h('span', 'muted', sub) : ''), h('span', 'times', ...times.map((t) => h('span', '', t)))); };
-const training = (r, metDatum) => { const [naam, ic] = SPORT[r.sport] || [r.sport, 'sport']; return naar(pill('--strain', ic, show(r.load, 'd0'), r.name || naam, [naam, r.distanceKm ? F.d1.format(r.distanceKm) + ' km' : '', r.avgHeartRate ? r.avgHeartRate + ' bpm' : ''].filter(Boolean).join(', '), [metDatum ? when(r.date) : (r.start || '').slice(11, 16), show(r.movingMinutes, 'd0') + ' min']), 'training', {training: r.eventId}); };
+const training = (r, metDatum) => { const [naam, ic] = SPORT[r.sport] || [r.sport, 'sport']; return naar(pill('--strain', ic, r.load == null ? '—' : F.d1.format(inspanning(r.load)), r.name || naam, [naam, r.distanceKm ? F.d1.format(r.distanceKm) + ' km' : '', r.avgHeartRate ? r.avgHeartRate + ' bpm' : ''].filter(Boolean).join(', '), [metDatum ? when(r.date) : (r.start || '').slice(11, 16), show(r.movingMinutes, 'd0') + ' min']), 'training', {training: r.eventId}); };
 dash.draw('vandaag', (el) => {
   if (dash.data('activiteitenLijst').status === 'loading' || dash.data('laatsteNacht').status === 'loading') return;
   const d = days()[chosen()], n = rows('laatsteNacht')[0], items = rows('activiteitenLijst').filter((r) => r.date === d).map((r) => training(r));
