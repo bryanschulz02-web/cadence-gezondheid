@@ -150,6 +150,41 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
   dash.onData(() => all('.meetkeuze').forEach((k) => { k.value = trendKey(); }));
   dash.draw('herstelweek', (el) => teken(el, 'herstel', 7));
   dash.draw('belastingweek', (el) => teken(el, 'INSPANNING', 7));
+  /* ---------- tegels op het tabblad Trends: dezelfde grafiek in het klein, zonder assen ---------- */
+  const VB = 100, VH = 44, KORT = {GEHAALD: 'Slaapbehoefte', TRAINING: 'Training'};
+  const perWeek = (l, ks) => { const uit = []; for (let i = l.length; i > 0; i -= 7) { const d = l.slice(Math.max(0, i - 7), i), r = {}; ks.forEach((k) => { const v = d.map((q) => q[k]).filter((x) => x != null); r[k] = v.length > 2 ? gem(v) : null; }); if (ks.some((k) => r[k] != null)) uit.unshift(r); } return uit; };
+  const klein = (key, p) => {
+    const o = SOORT[key], l = venster(p), svg = s('svg', {class: 'mini', viewBox: `0 0 ${VB} ${VH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true'}), pad = (cls, d, stijl) => svg.append(s('path', {class: cls, d, style: stijl}));
+    const hoogte = (sc) => (v) => VH - 3 - ((v - sc.min) / (sc.max - sc.min)) * (VH - 6), x = (i, n) => 2 + ((VB - 4) * (i + 0.5)) / n;
+    const lijnen = (q, reeksen, sc, fill) => { const y = hoogte(sc); reeksen.forEach(([k, kleur, vaag]) => { const pts = q.map((r, i) => [x(i, q.length), r[k]]).filter((a) => a[1] != null).map(([a, v]) => [a, y(v)]), eind = pts[pts.length - 1]; if (fill) pad('mvlak', recht(pts) + `V${VH}H${pts[0][0]}Z`, `fill: ${kleur}`); pad('mlijn' + (vaag ? ' vaag' : ''), recht(pts), `stroke: ${kleur}`); if (!vaag) pad('mpunt', `M${eind[0]} ${eind[1]}h0`, `stroke: ${kleur}`); }); };
+    const staven = (q, delen, sc, doel) => { const y = hoogte(sc), w = ((VB - 4) / q.length) * (q.length > 12 ? 0.66 : 0.5); q.forEach((r, i) => { let y0 = VH; delen.forEach(([k, kleur, vaag]) => { if (!(r[k] > 0)) return; const H = Math.max(1.5, VH - 3 - y(r[k])); y0 -= H; pad('mstaaf' + (vaag ? ' vaag' : ''), vak(x(i, q.length) - w / 2, y0, w, H), `fill: ${typeof kleur === 'function' ? kleur(r[k]) : kleur}`); }); }); if (doel) pad('mdoel', `M0 ${y(doel) + 3}H${VB}`, ''); };
+    if (o.soort === 'staaf') { const q = p > 60 ? perWeek(l, [key]) : l, v = q.map((r) => r[key]).filter((a) => a != null); staven(q, [[key, o.kleur]], nul([...v, ...(o.doel ? [o.doel] : [])], o.top), o.doel); }
+    else if (o.soort === 'stapel') { const q = p > 60 ? perWeek(l, ['rem', 'diep']) : l; staven(q, [['rem', 'var(--rem)', key !== 'rem'], ['diep', 'var(--deep)', key !== 'diep']], nul(q.map((r) => (r.rem || 0) + (r.diep || 0)))); }
+    else if (o.soort === 'week') { const q = p <= 8 ? l.map((r) => ({v: r.TRAINMIN ?? 0})) : weken(l), doel = p <= 8 ? 0 : 150; staven(q, [['v', STAAF]], nul([...q.map((r) => r.v), doel || 30]), doel); }
+    else if (o.soort === 'twee') { const q = l.filter((r) => r.fitness != null), ks = [['fitness', LIJN], ['fatigue', 'var(--oranje)']].map(([k, kleur]) => [k, kleur, k !== key]).sort((a, b) => b[2] - a[2]); lijnen(q, ks, as('fitness', q.flatMap((r) => [r.fitness, r.fatigue]))); }
+    else if (o.soort === 'behoefte') { const q = (p > 60 ? perWeek(l, ['BEHOEFTE', 'SLEEP_DURATION']) : l).filter((r) => r.BEHOEFTE != null && r.SLEEP_DURATION != null); lijnen(q, [['BEHOEFTE', 'var(--action)'], ['SLEEP_DURATION', SLAAP]], as(key, q.flatMap((r) => [r.BEHOEFTE, r.SLEEP_DURATION]))); }
+    else {
+      const q = p > 60 ? perWeek(l, [key]) : l, v = q.map((r) => r[key]).filter((a) => a != null), n = o.band ? first('normaal', 'metric', key) : null, b = p > 60 ? null : o.vast || (n?.laag != null ? [n.laag, n.hoog] : null), sc = as(key, [...v, ...(b || []), ...(o.grens ? [o.grens[0]] : [])]), y = hoogte(sc);
+      if (b) { const t = Math.max(0, y(b[1])), e = Math.min(VH, y(b[0])); pad('bereik', `M0 ${t}H${VB}V${e}H0Z`, ''); } if (o.grens) pad('mdoel', `M0 ${y(o.grens[0])}H${VB}`, '');
+      if (o.soort === 'trap') { const pts = q.map((r, i) => [x(i, q.length), r[key]]).filter((a) => a[1] != null); pad('mlijn', pts.map(([a, w], i) => (i ? `H${a.toFixed(1)}V` : `M${a.toFixed(1)} `) + y(w).toFixed(1)).join(''), `stroke: ${LIJN}`); const e = pts[pts.length - 1]; pad('mpunt', `M${e[0]} ${y(e[1])}h0`, `stroke: ${LIJN}`); } else lijnen(q, [[key, LIJN]], sc, true);
+    }
+    return svg;
+  };
+  // Ook tekenen als het tabblad dicht is: bij teruggaan schuift het meteen goed in beeld
+  let tegelStand = [];
+  dash.onData(() => {
+    const p = period(), stand = [rows('dagreeks'), rows('normaal'), p, dash.data('dagreeks').status]; if (stand[3] === 'loading' || stand.every((v, i) => v === tegelStand[i])) return;
+    const gewisseld = tegelStand.length && tegelStand[2] !== p && !matchMedia('(prefers-reduced-motion: reduce)').matches; tegelStand = stand;
+    const l = venster(p); document.getElementById('tegelperiode').textContent = l.length ? `Gemiddeld van ${when(l[0].date)} tot ${when(l[l.length - 1].date)}` : '';
+    all('[data-tegel]').forEach((el) => {
+      const key = el.dataset.tegel, m = M[key], c = cijfers(key, p, 0), heeft = l.filter((r) => r[key] != null).length >= 2, d = c.voor && key !== 'form' ? Math.round((100 * (c.gem - c.voor)) / Math.abs(c.voor)) : 0;
+      const eenheid = key === 'TRAINING' ? (p === 7 ? 'min' : 'min/week') : key === 'RESPIRATION_RATE_AVG' ? '/min' : m.eenheid, verschil = d ? h('span', 'tverschil ' + oordeel(key, d), `${d > 0 ? '▲' : '▼'} ${Math.abs(d)}%`) : '';
+      if (verschil) verschil.setAttribute('aria-label', `${Math.abs(d)}% ${d > 0 ? 'hoger' : 'lager'} dan de periode ervoor`);
+      let beeld; try { beeld = heeft ? klein(key, p) : h('span', 'muted leeg', stand[3] === 'error' ? 'Kon niet laden' : 'Te weinig metingen'); } catch (e) { console.error('tegel ' + key, e); beeld = h('span', 'muted leeg', 'Te weinig metingen'); }
+      el.replaceChildren(h('span', 'label', KORT[key] || m.naam), h('span', 'tcijfer', number(c.gem == null ? '—' : opmaak(key, c.gem), c.gem == null ? '' : eenheid), verschil), beeld);
+      if (gewisseld) beeld.animate([{opacity: 0}, {opacity: 1}], {duration: 260});
+    });
+  });
   /* ---------- kleine grafieken op de andere schermen ---------- */
   dash.draw('mini', (el) => teken(el, el.dataset.metric, Number(el.dataset.days)));
   dash.draw('minilegenda', (el) => legenda(el, el.dataset.metric, Number(el.dataset.days)));
