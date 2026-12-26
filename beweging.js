@@ -46,7 +46,11 @@
   /* ---------- naar een detailscherm en terug ---------- */
   // p = 0: het detailscherm staat rechts buiten beeld, p = 1: het ligt er helemaal over
   const stapel = (onder, detail) => {
-    const waas = el('waas'), t = toneel(onder, waas), oud = onder.querySelector('.bar').cloneNode(true), nieuw = kaal(detail.querySelector('header.sub').cloneNode(true)), balk = el('app in-detail kopbalk', el('kop', oud), el('kop page', nieuw));
+    const waas = el('waas'), t = toneel(onder, waas), oudeBalk = onder.querySelector('.bar') || onder.querySelector('header.sub'), oud = kaal(oudeBalk.cloneNode(true)), nieuw = kaal(detail.querySelector('header.sub').cloneNode(true)), balk = el('app in-detail kopbalk', el(oudeBalk.matches('.bar') ? 'kop' : 'kop page', oud), el('kop page', nieuw));
+    if (!oudeBalk.matches('.bar')) { // twee detailschermen: Terug blijft staan, alleen de titel wisselt
+      const vast = kaal(oudeBalk.cloneNode(true)); [...vast.children].forEach((k) => { if (!k.matches('.terug')) k.style.visibility = 'hidden'; });
+      [oud, nieuw].forEach((b) => { b.querySelector('.terug').style.visibility = 'hidden'; }); balk.append(el('kop page', vast));
+    }
     balk.inert = true; root.append(balk); detail.classList.add('laag');
     return {
       lagen: [
@@ -66,7 +70,8 @@
     setTimeout(() => setTimeout(() => { if (af) return; af = true; speel(s.lagen, 0, 1, {klaar: s.weg}); }, 0), 0);
   };
   const terugklaar = (s, onthoud) => () => { const d = pagina(current); open(parent, true, onthoud); d.classList.remove('laag'); schuif(); naVerf(s.weg); };
-  const eruit = (onthoud = true) => { const s = stapel(beeld(parent, onthoud ? place[parent] || 0 : 0), pagina(current)); speel(s.lagen, 1, 0, {klaar: terugklaar(s, onthoud)}); };
+  const menuKomt = () => { if (TABS.includes(parent)) app.classList.add('menu-komt'); }; // het menu schuift mee terug
+  const eruit = (onthoud = true) => { menuKomt(); const s = stapel(beeld(parent, onthoud ? place[parent] || 0 : 0), pagina(current)); speel(s.lagen, 1, 0, {klaar: terugklaar(s, onthoud)}); };
   const vervaag = (p) => { if (p.animate) p.animate(rustig.matches ? [{opacity: 0}, {opacity: 1}] : [{opacity: 0, transform: 'scale(.985)'}, {opacity: 1, transform: 'none'}], {duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)'}); };
 
   /* ---------- dag wisselen ---------- */
@@ -81,15 +86,15 @@
     voor = null; if (app.hidden || !app.contains(e.target)) return;
     const a = e.target.closest('a[href^="#"]'), stap = e.target.closest('[data-step]');
     if (stap && !stap.disabled) { rondAf(); if (current === 'home' && telefoon()) voor = {dag: Number(stap.dataset.step), beeld: dagbeeld()}; return; }
-    if (!a || !SCREENS.includes(a.hash.slice(1))) return;
+    if (!a || !SCREENS.includes(doel(a))) return;
     rondAf();
-    const back = 'back' in a.dataset, id = back ? parent : a.hash.slice(1);
+    const back = 'back' in a.dataset, id = doel(a);
     if (id === current && !a.dataset.trend) { e.preventDefault(); e.stopPropagation(); scrollTo({top: 0, behavior: rustig.matches ? 'auto' : 'smooth'}); return; }
     if (!TABS.includes(current) && id === parent && !a.dataset.trend && telefoon()) { e.preventDefault(); e.stopPropagation(); eruit(back); return; }
-    voor = {id: current, beeld: telefoon() && TABS.includes(current) && !TABS.includes(id) ? beeld(current, scrollY) : null};
+    voor = {id: current, beeld: telefoon() && !TABS.includes(id) ? beeld(current, scrollY) : null};
   }, true);
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-metric], [data-period]') && current === 'trends') { nieuwCijfer(); schuif(); e.target.closest('.chips button')?.scrollIntoView({behavior: rustig.matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); }
+    if (e.target.closest?.('[data-metric], [data-period]') && (current === 'trends' || current === 'trend')) { nieuwCijfer(); schuif(); e.target.closest('.chips button')?.scrollIntoView({behavior: rustig.matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest'}); }
     if (!voor) return;
     const v = voor; voor = null;
     if (v.dag) { const d = daglagen(v.beeld, v.dag); speel(d.lagen, 0, 1, {klaar: d.weg}); return; }
@@ -101,7 +106,7 @@
   addEventListener('pointerdown', () => { if (!sleep) rondAf(); }, true);
 
   /* ---------- indrukken ---------- */
-  const KNOP = 'a.card, .dial, a.metric, a.row, .tap, .chips button, .segment button, .tabs a, .knop, .terug, .more, summary';
+  const KNOP = 'a.card, .dial, a.metric, a.row, a.kwal, a.vital, a.pill, .tap, .chips button, .segment button, .tabs a, .knop, .terug, .more, summary';
   let druk = null, wacht = 0;
   const los = () => { clearTimeout(wacht); druk?.classList.remove('druk'); druk = null; };
   root.addEventListener('pointerdown', (e) => { los(); const k = e.target.closest?.(KNOP); if (!k || k.disabled) return; druk = k; wacht = setTimeout(() => k.classList.add('druk'), e.pointerType === 'touch' ? 45 : 0); });
@@ -115,8 +120,8 @@
   const laatLos = (e) => { const s = sleep; if (!s) return; sleep = null; if (s.soort) s.eind(e?.type === 'touchcancel'); };
   app.addEventListener('touchstart', (e) => {
     if (e.touches.length > 1) { laatLos({type: 'touchcancel'}); return; }
-    if (!telefoon() || e.target.closest('.plot, .slaapgrafiek, .chips, .segment, .tabs, input, textarea')) return;
-    const t = e.touches[0]; sleep = {x: t.clientX, y: t.clientY, spoor: [{x: t.clientX, y: t.clientY, t: performance.now()}]};
+    const t = e.touches[0], rand = t.clientX < 28 && !TABS.includes(current); // vanaf de linkerrand kan het ook over een grafiek
+    if (!telefoon() || (!rand && e.target.closest('.plot, .chips, .segment, .tabs, input, textarea'))) return; sleep = {x: t.clientX, y: t.clientY, spoor: [{x: t.clientX, y: t.clientY, t: performance.now()}]};
   }, {passive: true});
   app.addEventListener('touchmove', (e) => {
     const s = sleep; if (!s) return;
@@ -136,7 +141,7 @@
   const sleepTerug = (s) => {
     const st = stapel(beeld(parent, place[parent] || 0), pagina(current)); let p = 1; zet(st.lagen, 1);
     s.volg = (dx) => { p = klem(1 - dx / W()); zet(st.lagen, p); };
-    s.eind = (af) => { const v = -snelheid(s, 'x') / W(), weg = !af && p + v * 0.18 < 0.5; speel(st.lagen, p, weg ? 0 : 1, {v: klem(v, -6, 6), respons: 0.36, klaar: weg ? terugklaar(st, true) : st.weg}); };
+    s.eind = (af) => { const v = -snelheid(s, 'x') / W(), weg = !af && p + v * 0.18 < 0.5; if (weg) menuKomt(); speel(st.lagen, p, weg ? 0 : 1, {v: klem(v, -6, 6), respons: 0.36, klaar: weg ? terugklaar(st, true) : st.weg}); };
   };
   const sleepDag = (s, richting) => {
     const stap = richting > 0 ? -1 : 1, thuis = pagina('home');
@@ -166,7 +171,7 @@
   };
 
   /* ---------- schuivende markering in menu en keuzebalk ---------- */
-  const bol = el('bol'), duim = el('duim'), segment = app.querySelector('.segment'); nav.append(bol); segment.append(duim);
+  const bol = el('bol'), segmenten = [...app.querySelectorAll('.segment')].map((g) => { const d = el('duim'); g.append(d); return [g, d]; }); nav.append(bol);
   const plek = new Map();
   const naar = (m, doel, demping) => {
     if (!doel || !doel.offsetWidth) return;
@@ -175,7 +180,7 @@
     if (o && !rustig.matches) { const nu = new DOMMatrix(getComputedStyle(m).transform).m41, van = m.beweging?.playState === 'running' ? m.stand() : o.x; m.beweging?.cancel(); const p = veer(van, n.x, 0, 0.36, demping), d = n.x - van; m.beweging = m.animate(p.map((x) => { const q = d ? klem((x - van) / d) : 1; return {transform: `translate3d(${x}px,0,0) scaleX(${1 + 0.16 * Math.sin(Math.PI * q)})`}; }), {duration: (p.length - 1) * (1000 / 60)}); m.stand = () => new DOMMatrix(getComputedStyle(m).transform).m41; }
     plek.set(m, n);
   };
-  const schuif = () => { if (W() < 760) naar(bol, nav.querySelector('[aria-current]'), 0.78); naar(duim, segment.querySelector('[aria-pressed=true]'), 0.82); };
+  const schuif = () => { if (W() < 760) naar(bol, nav.querySelector('[aria-current]'), 0.78); segmenten.forEach(([g, d]) => naar(d, g.querySelector('[aria-pressed=true]'), 0.82)); };
   dash.onData(schuif); addEventListener('resize', () => { plek.clear(); schuif(); });
 
   /* ---------- cijfers en grafieken ---------- */
@@ -186,7 +191,7 @@
     plot.querySelectorAll('.dot, .value').forEach((d) => d.animate([{opacity: 0}, {opacity: 1}], {duration: 260, delay: 380, fill: 'backwards'}));
   };
   const nieuwCijfer = () => {
-    const p = pagina('trends'); p.querySelectorAll('.plot').forEach(tekenIn); if (rustig.matches) return;
+    const p = pagina(current); p.querySelectorAll('.plot').forEach(tekenIn); if (rustig.matches) return;
     p.querySelectorAll('[data-draw=trendwaarde], .stats .number').forEach((c, i) => c.animate([{opacity: 0, transform: 'translateY(35%)'}, {opacity: 1, transform: 'none'}], {duration: 340, delay: i * 30, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards'}));
   };
   // Grafieken bouwen zich op als je een scherm voor het eerst opent; daarna staan ze er meteen

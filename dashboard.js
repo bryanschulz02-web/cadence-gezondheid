@@ -1,7 +1,7 @@
 // Schermen, cijfers en grafieken. Kleuren, fonts en onderdelen komen uit style.css.
 const all = (q, el = document) => [...el.querySelectorAll(q)];
 const nf = (d, sign) => new Intl.NumberFormat('nl-NL', {minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: sign ? 'exceptZero' : 'auto'});
-const F = {d0: nf(0), d1: nf(1), s0: nf(0, true), s1: nf(1, true)};
+const F = {d0: nf(0), d1: nf(1), s0: nf(0, true), s1: nf(1, true), uur: {format: (v) => { const m = Math.round(v * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }}};
 const DAY = 864e5, utc = (s) => new Date(s + 'T00:00:00Z');
 const when = (s, o = {day: 'numeric', month: 'short'}) => new Intl.DateTimeFormat('nl-NL', {...o, timeZone: 'UTC'}).format(utc(s)).replace('.', '');
 const weekday = (s) => when(s, {weekday: 'short'});
@@ -23,25 +23,27 @@ const SVG = 'http://www.w3.org/2000/svg';
 const h = (tag, cls, ...kids) => { const el = document.createElement(tag); if (cls) el.className = cls; el.append(...kids.filter((k) => k != null && k !== '')); return el; };
 const s = (tag, attrs, text) => { const el = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) k === 'style' ? el.setAttribute('style', v) : el.setAttribute(k, v); if (text != null) el.textContent = text; return el; };
 const icon = (name) => { const el = s('svg', {class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true'}); el.append(s('use', {href: '#i-' + name})); return el; };
+const naar = (a, href, extra = {}) => { a.href = '#' + href; Object.assign(a.dataset, extra); return a; };
 const number = (text, unit) => h('span', 'number', text, unit && unit !== '%' ? ' ' : '', unit ? h('small', '', unit) : '');
 
 // Welke metingen er zijn, met naam, eenheid en opmaak
 const M = {
+  EFFICIENTIE: {naam: 'Efficiëntie', eenheid: '%', fmt: 'd0', icon: 'meter'},
   HRV_LAST_NIGHT_AVG: {naam: 'HRV', eenheid: 'ms', fmt: 'd0', icon: 'puls'},
   HR_REST: {naam: 'Rusthartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
   herstel: {naam: 'Herstel', eenheid: '%', fmt: 'd0', icon: 'puls'},
-  SLEEP_DURATION: {naam: 'Slaapduur', eenheid: 'uur', fmt: 'd1', icon: 'maan'},
+  SLEEP_DURATION: {naam: 'Slaapduur', eenheid: 'uur', fmt: 'uur', icon: 'maan'},
   SLEEP_SCORE: {naam: 'Slaapscore', eenheid: '%', fmt: 'd0', icon: 'maan'},
-  rem: {naam: 'REM-slaap', eenheid: 'uur', fmt: 'd1', icon: 'maan'},
-  diep: {naam: 'Diepe slaap', eenheid: 'uur', fmt: 'd1', icon: 'maan'},
+  rem: {naam: 'REM-slaap', eenheid: 'uur', fmt: 'uur', icon: 'maan'},
+  diep: {naam: 'Diepe slaap', eenheid: 'uur', fmt: 'uur', icon: 'maan'},
   fitness: {naam: 'Fitheid', eenheid: '', fmt: 'd1', icon: 'trend'},
   fatigue: {naam: 'Vermoeidheid', eenheid: '', fmt: 'd1', icon: 'staven'},
   form: {naam: 'Vorm', eenheid: '', fmt: 's1', icon: 'staven'},
   load: {naam: 'Belasting', eenheid: '', fmt: 'd0', icon: 'staven'},
   DAILY_STEPS: {naam: 'Stappen', eenheid: '', fmt: 'd0', icon: 'stappen'},
   VO2MAX: {naam: 'VO2max', eenheid: '', fmt: 'd1', icon: 'meter', span: 5},
-  TRAINING: {naam: 'Training', eenheid: 'min', fmt: 'd0', icon: 'loop', naar: 'belasting'},
-  REGELMAAT: {naam: 'Slaapritme', eenheid: '', fmt: 'd0', icon: 'klok', naar: 'slaap'},
+  TRAINING: {naam: 'Training', eenheid: 'min', fmt: 'd0', icon: 'loop'},
+  REGELMAAT: {naam: 'Slaapritme', eenheid: '', fmt: 'd0', icon: 'klok'},
   RESPIRATION_RATE_AVG: {naam: 'Ademhaling', eenheid: 'per min', fmt: 'd1', icon: 'adem'},
   leeftijd: {naam: 'Lichaamsleeftijd', eenheid: 'jaar', fmt: 'd1', icon: 'zand', naar: 'leeftijd'},
 };
@@ -203,7 +205,7 @@ dash.draw('tempo', (el) => {
 const arrow = (r) => { const el = s('svg', {class: 'arrow ' + r.stand, viewBox: '0 0 10 8', role: 'img', 'aria-label': {goed: 'gunstig', letop: 'ongunstig', gelijk: 'normaal'}[r.stand]}); el.append(s('path', {d: r.pijl === 'op' ? 'M5 0 10 8H0Z' : r.pijl === 'neer' ? 'M0 0H10L5 8Z' : 'M0 3H10V5H0Z'})); return el; };
 const metric = (r) => {
   const m = M[r.id], deel = r.id in SHARE, a = h('a', 'metric', icon(m.icon), h('span', 'label', deel ? SHARE[r.id] : m.naam)), fmt = deel ? 'd0' : m.fmt, unit = deel ? '%' : m.eenheid;
-  a.href = '#' + (m.naar || 'trends'); if (!m.naar) a.dataset.trend = r.id;
+  a.href = '#' + (m.naar || 'trend'); if (!m.naar) a.dataset.trend = r.id;
   a.append(h('span', 'values', number(show(r.nu, fmt), r.nu == null ? '' : unit), h('span', 'base', show(r.basis, r.id === 'leeftijd' ? 'd0' : fmt))), arrow(r));
   return a;
 };
@@ -214,7 +216,7 @@ const list = (el, source, items, make, empty) => {
 dash.draw('overzicht', (el) => list(el, 'overzicht', rows('overzicht'), metric, 'Nog te weinig data.'));
 dash.draw('bijdrage', (el) => { const ids = el.dataset.ids.split(' '); list(el, 'overzicht', ids.map((id) => first('overzicht', 'id', id)).filter(Boolean), metric, 'Nog te weinig data.'); });
 dash.draw('vitals', (el) => list(el, 'normaal', rows('normaal'), (r) => {
-  const m = M[r.metric], box = h('div', 'vital', icon(m.icon), h('span', 'label', m.naam), number(show(r.nu, m.fmt), r.nu == null ? '' : m.eenheid));
+  const m = M[r.metric], box = naar(h('a', 'vital', icon(m.icon), h('span', 'label', m.naam), number(show(r.nu, m.fmt), r.nu == null ? '' : m.eenheid)), 'trend', {trend: r.metric});
   if (r.nu == null) { box.append(h('span', 'muted', 'Nog te weinig metingen voor je normaal')); return box; }
   const sd = r.hoog - r.midden || 1, at = (v) => Math.max(2, Math.min(98, 50 + ((v - r.midden) / (sd * 3)) * 50)), range = h('span', 'range'), i = h('i'), b = h('b', r.let_op ? 'warn' : '');
   i.style.left = at(r.laag) + '%'; i.style.right = 100 - at(r.hoog) + '%'; b.style.left = at(r.nu) + '%'; range.append(i, b);
@@ -223,12 +225,12 @@ dash.draw('vitals', (el) => list(el, 'normaal', rows('normaal'), (r) => {
 }, 'Nog te weinig data.'));
 
 const SPORT = {RUNNING: ['Hardlopen', 'loop'], TRAIL_RUNNING: ['Trailrun', 'loop'], VIRTUAL_RUN: ['Loopband', 'loop'], CYCLING: ['Fietsen', 'fiets'], VIRTUAL_RIDE: ['Virtueel fietsen', 'fiets'], GRAVEL_RIDE: ['Gravel', 'fiets'], MOUNTAIN_BIKE_RIDE: ['Mountainbike', 'fiets'], SWIMMING: ['Zwemmen', 'zwem'], STRENGTH: ['Kracht', 'kracht'], WEIGHT_TRAINING: ['Kracht', 'kracht'], WORKOUT: ['Workout', 'kracht'], WALK: ['Wandelen', 'stappen'], HIKING: ['Hiken', 'stappen'], SOCCER: ['Voetbal', 'sport'], TRIATHLON: ['Triatlon', 'loop'], OTHER: ['Overig', 'sport']};
-const pill = (color, ic, value, naam, sub, times) => { const tag = h('span', 'tag', icon(ic), number(value)); tag.style.setProperty('--color', `var(${color})`); return h('div', 'pill', tag, h('span', 'label name', naam, sub ? h('span', 'muted', sub) : ''), h('span', 'times', ...times.map((t) => h('span', '', t)))); };
-const training = (r, metDatum) => { const [naam, ic] = SPORT[r.sport] || [r.sport, 'sport']; return pill('--strain', ic, show(r.load, 'd0'), r.name || naam, [naam, r.distanceKm ? F.d1.format(r.distanceKm) + ' km' : '', r.avgHeartRate ? r.avgHeartRate + ' bpm' : ''].filter(Boolean).join(', '), [metDatum ? when(r.date) : (r.start || '').slice(11, 16), show(r.movingMinutes, 'd0') + ' min']); };
+const pill = (color, ic, value, naam, sub, times) => { const tag = h('span', 'tag', icon(ic), number(value)); tag.style.setProperty('--color', `var(${color})`); return h('a', 'pill', tag, h('span', 'label name', naam, sub ? h('span', 'muted', sub) : ''), h('span', 'times', ...times.map((t) => h('span', '', t)))); };
+const training = (r, metDatum) => { const [naam, ic] = SPORT[r.sport] || [r.sport, 'sport']; return naar(pill('--strain', ic, show(r.load, 'd0'), r.name || naam, [naam, r.distanceKm ? F.d1.format(r.distanceKm) + ' km' : '', r.avgHeartRate ? r.avgHeartRate + ' bpm' : ''].filter(Boolean).join(', '), [metDatum ? when(r.date) : (r.start || '').slice(11, 16), show(r.movingMinutes, 'd0') + ' min']), 'training', {training: r.eventId}); };
 dash.draw('vandaag', (el) => {
   if (dash.data('activiteitenLijst').status === 'loading' || dash.data('laatsteNacht').status === 'loading') return;
   const d = days()[chosen()], n = rows('laatsteNacht')[0], items = rows('activiteitenLijst').filter((r) => r.date === d).map((r) => training(r));
-  if (n && n.date === d) items.push(pill('--sleep', 'maan', n.duur, 'Slaap', '', n.tijden ? n.tijden.split(' tot ') : []));
+  if (n && n.date === d) items.push(naar(pill('--sleep', 'maan', n.duur, 'Slaap', '', n.tijden ? n.tijden.split(' tot ') : []), 'slaap'));
   if (!rows('activiteitenLijst').some((r) => r.date === d)) items.push(h('p', 'muted', dash.data('activiteitenLijst').status === 'error' ? 'Je trainingen konden niet laden.' : 'Geen training op deze dag.'));
   el.replaceChildren(...items);
 });
@@ -248,7 +250,7 @@ all('button[data-metric]').forEach((b) => b.addEventListener('click', () => dash
 all('[data-period]').forEach((b) => b.addEventListener('click', () => dash.setParams({periode: Number(b.dataset.period)})));
 dash.draw('trendnaam', (el) => { el.textContent = M[trendKey()].naam; });
 dash.draw('trendwaarde', (el) => { const c = rows('trendcijfers')[0], m = M[trendKey()]; el.replaceChildren(show(c?.gemiddeld, m.fmt), ...(c?.gemiddeld != null && m.eenheid ? [m.eenheid === '%' ? '' : ' ', h('small', '', m.eenheid)] : [])); });
-dash.draw('trendsub', (el) => { const c = rows('trendcijfers')[0]; el.textContent = c?.van ? `Gemiddeld per dag, ${when(c.van)} tot ${when(c.tot)}` : '—'; });
+dash.draw('trendsub', (el) => { const c = rows('trendcijfers')[0]; el.textContent = c?.van ? `Gemiddeld per ${trendKey() === 'TRAINING' ? 'week' : 'dag'}, ${when(c.van)} tot ${when(c.tot)}` : '—'; });
 dash.draw('trendcijfers', (el) => {
   const c = rows('trendcijfers')[0], m = M[trendKey()]; if (!c) return;
   el.replaceChildren(...[['Hoogste dag', c.hoogst], ['Laagste dag', c.laagst], ['Periode ervoor', c.vorige]].map(([t, v]) => h('div', '', h('span', 'muted', t), number(show(v, m.fmt), v == null ? '' : m.eenheid))));
@@ -260,38 +262,61 @@ dash.draw('trendlijn', (el) => {
 });
 
 /* ---------- schermen ---------- */
-const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd'];
-let current = 'home', parent = 'home';
-const place = {};
-const scroller = () => { let el = document.getElementById('app'); while (el && el !== document.body) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight) return el; el = el.parentElement; } return document.scrollingElement; };
-const open = (id, go, back) => {
-  if (go) place[current] = scroller()?.scrollTop || 0;
-  if (TABS.includes(id)) parent = id; else if (TABS.includes(current) && go) parent = current;
-  current = id;
+// Detailschermen liggen als een stapel op een tabblad: pad is wat eronder ligt, parent het scherm waar Terug heen gaat
+const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training'];
+const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', trend: 'trends', training: 'belasting'};
+let current = 'home', parent = 'home', pad = [];
+const place = {}, scroller = () => document.scrollingElement;
+// In een browser hoort de terugknop bij de schermen; als app op het beginscherm is er geen terugknop
+const metHistorie = !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+history.scrollRestoration = 'manual';
+const toonScherm = (id) => {
+  current = id; parent = pad[pad.length - 1] || id;
   all('.app > .page').forEach((p) => { p.hidden = p.id !== id; });
-  all('.app').forEach((a) => a.classList.toggle('in-detail', !TABS.includes(id)));
-  all('.tabs a').forEach((a) => (a.hash === '#' + (TABS.includes(id) ? id : parent) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  document.getElementById('app').classList.toggle('in-detail', !TABS.includes(id)); document.getElementById('app').classList.remove('menu-komt');
+  all('.tabs a').forEach((a) => (a.hash === '#' + (pad[0] || id) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+};
+const open = (id, go, back) => {
+  if (id === 'training' && !dash.params().training) id = 'belasting';
+  const vorige = current; if (go) place[current] = scroller().scrollTop;
+  if (TABS.includes(id)) pad = [];
+  else if (pad.includes(id)) pad = pad.slice(0, pad.indexOf(id));
+  else if (!go) pad = [OUDER[id] || 'home'];
+  else if (id !== current) pad = [...pad, current];
+  toonScherm(id);
+  const stand = {id, pad, metric: dash.params().metric, training: dash.params().training, diep: history.state?.diep || 0};
+  if (!go || !metHistorie || id === vorige) history.replaceState(stand, '', '#' + id);
+  else if (back && stand.diep) history.back();
+  else history.pushState({...stand, diep: stand.diep + 1}, '', '#' + id);
   if (!go) return;
-  if (dash.setLink) dash.setLink(id);
-  const sc = scroller(); if (sc) sc.scrollTop = back ? place[id] || 0 : 0;
+  scroller().scrollTop = back ? place[id] || 0 : 0;
   document.getElementById(id)?.focus({preventScroll: true});
 };
-document.getElementById('app')?.addEventListener('click', (e) => {
+const doel = (a) => ('back' in a.dataset ? parent : a.hash.slice(1));
+document.getElementById('app').addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a) return;
-  const id = a.hash.slice(1); if (!SCREENS.includes(id)) return;
+  const id = doel(a); if (!SCREENS.includes(id)) return;
   e.preventDefault();
   if (a.dataset.trend) dash.setParams({metric: a.dataset.trend});
-  const back = 'back' in a.dataset; open(back ? parent : id, true, back);
+  if (a.dataset.training) dash.setParams({training: Number(a.dataset.training)});
+  open(id, true, 'back' in a.dataset);
   const note = a.dataset.open && document.getElementById(a.dataset.open); if (note) { note.open = true; note.scrollIntoView({block: 'start'}); }
 });
 // Escape gaat ook terug
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !TABS.includes(current)) open(parent, true, true); });
 const fromLink = () => { const id = location.hash.slice(1); if (id === 'vandaag') open('home'); else if (SCREENS.includes(id) && id !== current) open(id); };
-addEventListener('hashchange', fromLink); fromLink();
+addEventListener('popstate', (e) => {
+  const t = e.state; if (!t || !SCREENS.includes(t.id)) { fromLink(); return; }
+  if (t.id === current) { pad = t.pad; parent = pad[pad.length - 1] || current; return; }
+  place[current] = scroller().scrollTop; pad = t.pad;
+  dash.setParams({metric: t.metric ?? dash.params().metric, training: t.training ?? dash.params().training});
+  toonScherm(t.id); scroller().scrollTop = place[t.id] || 0;
+});
+addEventListener('hashchange', fromLink); if (location.hash.length > 1) fromLink(); else history.replaceState({id: 'home', pad: [], diep: 0}, '');
 // Afdrukken: alle schermen onder elkaar
 let before = null;
 addEventListener('beforeprint', () => { before ??= current; all('.app > .page').forEach((p) => { p.hidden = false; }); });
-addEventListener('afterprint', () => { if (before) open(before); before = null; });
+addEventListener('afterprint', () => { if (before) toonScherm(before); before = null; });
 
 // Toerentellers: alleen voor metingen met duidelijke zones. De gekleurde boog toont welke waarden goed zijn.
 (() => {
@@ -387,7 +412,7 @@ dash.calc('slaapkwaliteit', {
   dash.draw('kwaliteit', (el) => list(el, 'slaapkwaliteit', rows('slaapkwaliteit').filter((r) => RIJ[r.id] && r.waarde != null), (r) => {
     const [naam, ic] = RIJ[r.id], vak = h('span', 'zones', ...[0, 1, 2].map(() => h('i')));
     vak.children[r.zone].style.background = KLEUR[r.zone]; vak.setAttribute('role', 'img'); vak.setAttribute('aria-label', ZONE[r.zone]);
-    return h('div', 'kwal', icon(ic), h('span', 'label', naam), vak, h('span', 'number', r.id === 'uren' ? duur(Math.round(r.waarde * 60)) : r.id === 'ritme' ? show(r.waarde, 'd0') : r.waarde + '%'));
+    return naar(h('a', 'kwal', icon(ic), h('span', 'label', naam), vak, h('span', 'number', r.id === 'uren' ? duur(Math.round(r.waarde * 60)) : r.id === 'ritme' ? show(r.waarde, 'd0') : r.waarde + '%')), 'trend', {trend: {uren: 'SLEEP_DURATION', efficientie: 'EFFICIENTIE', rem: 'rem', diep: 'diep', ritme: 'REGELMAAT'}[r.id]});
   }, 'Nog te weinig data.'));
   dash.draw('wakker', (el) => { const v = first('slaapkwaliteit', 'id', 'wakker')?.waarde; el.textContent = v == null ? '—' : duur(v); });
   // Pc: de fases van de laatste nacht als staven, in uren

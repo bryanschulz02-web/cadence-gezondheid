@@ -73,7 +73,7 @@
     loader: (id, o) => { L[id] = o; }, calc: (id, o) => { C[id] = o; }, data, refresh, params: () => P,
     setParams(p) { Object.assign(P, p); cache = {}; paint(); }, onData(f) { F.push(f); if (ready) f(); },
     draw(n, f) { if (f) D[n] = f; if (ready) run(n); },
-    setLink(id) { history.replaceState(null, '', '#' + id); }, profiel: () => store.get('profiel') || {},
+    haal: (naam, wat) => (naam.startsWith('get_') ? tool(naam, wat) : Promise.reject(new Error('alleen lezen'))), profiel: () => store.get('profiel') || {},
   };
 
   /* ---------- melding als de cijfers niet vers zijn ---------- */

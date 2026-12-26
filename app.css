@@ -56,16 +56,7 @@ body { margin: 0; background: #101518; }
 #dash-root .bedhulp { width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 #dash-root #vanavond:has(.bedhulp:not(:empty)) .row, #dash-root #slaapritme:has(.bedhulp:not(:empty)) .plot { display: none; }
 
-/* Slaapgrafiek */
-#dash-root .slaapgrafiek svg { display: block; width: 100%; height: auto; }
-#dash-root .slaapgrafiek:empty, #dash-root .plakregel:empty { display: none; }
-#dash-root .slaapgrafiek:not(:empty) + .phases { display: none; }
 #dash-root .nachtas { display: flex; justify-content: space-between; margin-top: 8px; }
-#dash-root .card p.plakregel { margin-top: 12px; }
-#dash-root .plakvak { display: none; }
-#dash-root .plakvak.open { display: block; margin-top: 10px; }
-#dash-root .plakvak textarea { width: 100%; height: 70px; padding: 10px 12px; border: 1px solid var(--track); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
-#dash-root #slaapfases:has(.slaapgrafiek:not(:empty)) .alleen-pc { display: none; }
 
 /* ---------- Beweging (beweging.js) ---------- */
 #dash-root { overflow-x: clip; }
@@ -134,3 +125,39 @@ body { margin: 0; background: #101518; }
 #dash-root .stresskop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; }
 #dash-root .stressdag .phases.normaal { height: 6px; margin-top: -5px; opacity: .5; }
 #dash-root .stressdag .legend { margin-top: 4px; }
+/* Rijen die iets openen */
+#dash-root :is(a.kwal, a.vital, a.pill) { color: inherit; text-decoration: none; transition: opacity .3s; }
+#dash-root .druk:is(a.kwal, a.vital, a.pill) { opacity: .5; transition-duration: .08s; }
+@media (hover: hover) { #dash-root :is(a.kwal, a.vital):hover .label, #dash-root a.pill:hover .name { color: var(--text); } #dash-root a.pill:hover { background: var(--track); } }
+/* Bijschrift boven lijsten met gemiddelden, ook op de telefoon */
+#dash-root .app .list[data-titel]::before { content: attr(data-titel); display: block; padding-top: 12px; font-size: 12px; line-height: 16px; color: var(--muted); }
+/* Op welke dag je kijkt */
+#dash-root header.sub h1 { text-align: center; }
+#dash-root header.sub h1 .muted { display: block; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+/* Stress, trend en training */
+#dash-root .page.detail > .card + .card { margin-top: 10px; }
+#dash-root .feiten { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px 12px; margin: 18px 0 14px; }
+#dash-root .feiten .muted { display: block; margin-bottom: 2px; }
+#dash-root .trainingtitel { display: flex; align-items: center; gap: 12px; }
+#dash-root .trainingtitel .pill { display: block; padding: 0; background: none; }
+#dash-root .trainingtitel .muted { display: block; }
+#dash-root .trainingtitel > div { min-width: 0; }
+#dash-root .hartlijn:has(> p) { height: auto; }
+#dash-root .zone { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 10px 0; }
+#dash-root .zone + .zone { border-top: 1px solid var(--line); }
+#dash-root .zone .label .muted { margin-left: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+#dash-root .zone.leeg { opacity: .5; }
+#dash-root .zonebalk { grid-column: 1 / -1; height: 8px; border-radius: 3px; background: var(--track); overflow: hidden; }
+#dash-root .zonebalk i { display: block; height: 100%; border-radius: 3px; }
+@media screen and (min-width: 760px) {
+  #dash-root .page:is(.smal, .breed) > .card { width: 100%; margin-inline: auto; }
+  #dash-root .page.smal > .card { max-width: 640px; }
+  #dash-root .page.breed > .card { max-width: 980px; }
+}
+/* Menu weg op een detailscherm: daar is Terug, of vegen */
+@media screen and (max-width: 759px) {
+  #dash-root .app .tabs { transition: transform .36s cubic-bezier(.3, .8, .3, 1), visibility 0s; }
+  #dash-root .app.in-detail:not(.menu-komt) .tabs { transform: translate3d(0, 110%, 0); visibility: hidden; transition: transform .36s cubic-bezier(.3, .8, .3, 1), visibility 0s .36s; }
+  #dash-root .app.in-detail .page { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { #dash-root .app .tabs, #dash-root .app.in-detail:not(.menu-komt) .tabs { transition: none; } }

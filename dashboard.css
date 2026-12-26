@@ -257,8 +257,8 @@
 #dash-root #ritme-pc .plot {height: clamp(210px, 26vh, 320px);}
 #dash-root #healthspan {justify-content: space-between;}
 #dash-root #healthspan .ring {--size: 150px;}
-#dash-root #stress .toeren {margin-block: auto;}
-#dash-root .app #stress .toeren {max-width: 320px;}
+#dash-root #stresskaart .toeren {margin-block: auto;}
+#dash-root .app #stresskaart .toeren {max-width: 320px;}
 #dash-root .notes {grid-template-columns: repeat(3, minmax(0, 1fr));}
 #dash-root .plot.tall {height: clamp(320px, 50vh, 620px);}
 }

@@ -23,7 +23,7 @@ dash.loader('activiteiten', {
   description: 'Neemt de lijst met activiteiten uit het antwoord.',
   fn: ({answer}) => {
     if (!answer || !Array.isArray(answer.activities)) throw new Error('OpenAthlete gaf geen activiteiten terug.');
-    const cols = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load'];
+    const cols = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load', 'maxHeartRate', 'avgPace', 'avgSpeedKmh', 'avgPower'];
     return {columns: cols, truncated: !!answer.truncated, rows: answer.activities.map((a) => Object.fromEntries(cols.map((c) => [c, a[c] ?? null])))};
   },
 });
@@ -376,7 +376,7 @@ dash.calc('laatsteNacht', {
     const f = nachten.find((q) => q.date === r.date), t = slaaptijden.find((q) => q.date === r.date), m = Math.round(r.SLEEP_DURATION * 60);
     return [{
       date: r.date, score: r.SLEEP_SCORE, rem: f ? hm(f.rem) : null, licht: f ? hm(f.licht) : null, diep: f ? hm(f.diep) : null,
-      kop: r.date === halfjaar[halfjaar.length - 1].date ? 'Afgelopen nacht' : 'Laatste gemeten nacht',
+      kop: r.date === dash.params().end ? 'Afgelopen nacht' : 'Nacht naar ' + when(r.date, {weekday: 'short', day: 'numeric', month: 'short'}),
       tijden: t ? t.bedtime + ' tot ' + t.wakeTime : null,
       duur: hm(r.SLEEP_DURATION),
       zin: Math.floor(m / 60) + ' uur en ' + (m % 60) + ' minuten geslapen.',
@@ -527,11 +527,15 @@ dash.calc('dagreeks', {
   inputs: ['halfjaarTot', 'nachten', 'herstelPerDag', 'belastingTot'],
   fn: (halfjaarTot, nachten, herstelPerDag, belastingTot) => {
     const by = (l) => new Map(l.map((r) => [r.date, r])), n = by(nachten), h = by(herstelPerDag), b = by(belastingTot);
+    const bij = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : []; };
+    const ritme = by(bij('regelmaatPerDag')), slaap = by(bij('metingenTot')), train = bij('trainingsminuten'), week = (dag) => { const t = Date.parse(dag); return train.filter((q) => { const g = (t - Date.parse(q.date)) / 864e5; return g >= 0 && g < 7; }).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0); };
     let vo2 = null;
-    return halfjaarTot.map((r) => {
+    return halfjaarTot.map((r, i) => {
+      const wakker = slaap.get(r.date)?.SLEEP_AWAKE_DURATION;
       const f = n.get(r.date) || {}, l = b.get(r.date) || {}; vo2 = r.VO2MAX ?? vo2;
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
-        rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null};
+        rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
+        REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
     });
   },
 });
