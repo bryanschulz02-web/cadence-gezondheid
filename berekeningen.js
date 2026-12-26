@@ -185,9 +185,9 @@ dash.calc('normaal', {
   }),
 });
 const inspanning = (load, stappen) => Math.min(21, Math.round((210 * Math.log(1 + ((load || 0) + (1.5 * (stappen || 0)) / 1000) / 8)) / Math.log(51)) / 10);
-// Bij krachttraining blijft de hartslag laag. Daarom telt de duur (tot 90 minuten) keer hoe zwaar het voelde (1 tot 10, zonder antwoord 6), als dat hoger uitkomt
+// Bij krachttraining blijft de hartslag laag. Daarom telt de duur (tot 90 minuten) keer hoe zwaar het voelde (1 tot 10, zonder antwoord 4), als dat hoger uitkomt
 const isKracht = (r) => r.sport === 'STRENGTH' || r.sport === 'WEIGHT_TRAINING';
-const telLoad = (r) => (isKracht(r) ? Math.max(r.load || 0, 0.24 * Math.min(90, r.movingMinutes || 0) * (r.rpe || 6)) : r.load);
+const telLoad = (r) => (isKracht(r) ? Math.max(r.load || 0, 0.24 * Math.min(90, r.movingMinutes || 0) * (r.rpe || 4)) : r.load);
 const krachtErbij = (dag) => {
   const d = dash.data('trainingen'), l = [];
   if (d.status === 'ok') for (const r of d.data) if (r.date === dag && isKracht(r) && !l.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) l.push(r);
