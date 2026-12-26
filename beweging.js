@@ -154,6 +154,13 @@
     s.eind = (af) => { const v = (-stap * snelheid(s, 'x')) / W(), door = !af && q + v * 0.18 > 0.5; speel(d.lagen, q, door ? 1 : 0, {v: klem(v, -6, 6), respons: 0.36, klaar: () => { if (!door) dash.setParams({dag: oud}); d.weg(); }}); };
   };
 
+  /* ---------- meeveren aan de rand: iOS doet het zelf, hier alleen de kleur erachter ---------- */
+  const eind = () => document.documentElement.scrollHeight - innerHeight, kant = (onder) => document.documentElement.classList.toggle('onder', onder);
+  let vinger = 0;
+  addEventListener('scroll', () => { kant(scrollY > Math.max(0, eind() / 2)); }, {passive: true});
+  addEventListener('touchstart', (e) => { vinger = e.touches[0].clientY; }, {passive: true});
+  addEventListener('touchmove', (e) => { const dy = e.touches[0].clientY - vinger; if (dy < -2 && scrollY >= eind() - 1) kant(true); else if (dy > 2 && scrollY <= 0) kant(false); }, {passive: true});
+
   /* ---------- omlaag trekken om te verversen ---------- */
   const wiel = el('wiel', ...Array.from({length: 8}, (_, i) => { const b = document.createElement('i'); b.style.setProperty('--i', i); return b; })); wiel.setAttribute('aria-hidden', 'true'); app.append(wiel);
   let trekt = false;
@@ -215,7 +222,7 @@
   window.wissel = (aan, doe) => {
     const blad = pagina('instellingen');
     if (!gestart || !telefoon() || blad.hidden === !aan) { gestart = true; doe(); return; }
-    rondAf(); if (aan) hoogte = scrollY;
+    rondAf(); if (aan) hoogte = Math.max(0, scrollY);
     const onder = beeld(current, hoogte), waas = el('waas'), t = toneel(onder, waas), lagen = [[blad, (p) => ({transform: `translate3d(0,${(1 - p) * 100}%,0)`})], [waas, (p) => ({opacity: klem(p) * 0.5})]];
     blad.classList.add('laag');
     const weg = () => { blad.classList.remove('laag'); t.remove(); };

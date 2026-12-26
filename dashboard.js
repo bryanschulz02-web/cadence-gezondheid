@@ -279,7 +279,7 @@ const toonScherm = (id) => {
 };
 const open = (id, go, back) => {
   if (id === 'training' && !dash.params().training) id = 'belasting';
-  const vorige = current; if (go) place[current] = scroller().scrollTop;
+  const vorige = current; if (go) place[current] = Math.max(0, scroller().scrollTop);
   if (TABS.includes(id)) pad = [];
   else if (pad.includes(id)) pad = pad.slice(0, pad.indexOf(id));
   else if (!go) pad = [OUDER[id] || 'home'];
@@ -309,7 +309,7 @@ const fromLink = () => { const id = location.hash.slice(1); if (id === 'vandaag'
 addEventListener('popstate', (e) => {
   const t = e.state; if (!t || !SCREENS.includes(t.id)) { fromLink(); return; }
   if (t.id === current) { pad = t.pad; parent = pad[pad.length - 1] || current; return; }
-  place[current] = scroller().scrollTop; pad = t.pad;
+  place[current] = Math.max(0, scroller().scrollTop); pad = t.pad;
   dash.setParams({metric: t.metric ?? dash.params().metric, training: t.training ?? dash.params().training});
   toonScherm(t.id); scroller().scrollTop = place[t.id] || 0;
 });

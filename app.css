@@ -1,5 +1,8 @@
 /* Alleen wat de losse app extra nodig heeft. Kleuren en fonts komen uit style.css. */
-html { background: #283339; overscroll-behavior-y: none; }
+/* contain: het scherm veert boven en onder mee zoals in iOS, zonder dat de browser zelf ververst.
+   Achter het scherm zie je dan de kleur van html: bovenaan die van de balk, onderaan die van de pagina (class onder, zie beweging.js). */
+html { background: #283339; overscroll-behavior-y: contain; }
+html.onder { background: #101518; }
 body { margin: 0; background: #101518; }
 /* iOS legt een waas over de bovenkant van een app op het beginscherm. Hij laat die alleen weg als allebei klopt:
    1. apple-mobile-web-app-status-bar-style is NIET black-translucent, en
