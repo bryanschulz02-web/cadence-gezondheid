@@ -249,3 +249,19 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
   #dash-root .melding:not([hidden]) ~ .app.ingeklapt > .bar { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { #dash-root .app > .bar, #dash-root .app > .bar > * { transition: none; } }
+/* Ringen die krimpen: ze staan vast onder de balk, terwijl de rest eronder door scrolt */
+@media screen and (max-width: 759px) {
+  #dash-root #home { padding-top: 0; }
+  #dash-root #home:not([hidden]) { display: block; } /* in een grid blijft een vaste rij binnen zijn eigen vak */
+  #dash-root #home > :not(.sr, .dials) { margin-top: 10px; }
+  #dash-root #home .dials { position: sticky; top: calc(env(safe-area-inset-top) + 52px); z-index: 2; pointer-events: none; transition: transform .34s cubic-bezier(.3, .8, .3, 1); }
+  #dash-root .app.ingeklapt .dials { transform: translate3d(0, -52px, 0); }
+  #dash-root .dials .dial { pointer-events: none; }
+  #dash-root .dials :is(.ring, .label) { pointer-events: auto; transform-origin: 0 0; will-change: transform; }
+  #dash-root .dials .label { white-space: nowrap; }
+  #dash-root .dials::before { content: ""; position: absolute; z-index: -1; inset: 0 -16px auto; height: 44px; background-color: var(--bg-top); opacity: var(--p, 0); }
+  #dash-root .dials.klein::before { pointer-events: auto; }
+  #dash-root .dials::after { content: ""; position: absolute; z-index: -1; inset: 44px -16px auto; height: 14px; background: linear-gradient(var(--bg-top), transparent); opacity: var(--p, 0); }
+  #dash-root .dials.klein :is(.ring, .label)::after { content: ""; position: absolute; inset: -14px -10px; }
+  #dash-root .dials.klein .ring::after { inset: -60%; }
+}

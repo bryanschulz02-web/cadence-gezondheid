@@ -291,7 +291,7 @@ const open = (id, go, back) => {
   else if (back && stand.diep) history.back();
   else history.pushState({...stand, diep: stand.diep + 1}, '', '#' + id);
   if (!go) return;
-  scroller().scrollTop = back ? place[id] || 0 : 0;
+  scroller().scrollTop = back ? place[id] || 0 : 0; window.krimp?.();
   document.getElementById(id)?.focus({preventScroll: true});
 };
 const doel = (a) => ('back' in a.dataset ? parent : a.hash.slice(1));
@@ -312,7 +312,7 @@ addEventListener('popstate', (e) => {
   if (t.id === current) { pad = t.pad; parent = pad[pad.length - 1] || current; return; }
   place[current] = Math.max(0, scroller().scrollTop); pad = t.pad;
   dash.setParams({metric: t.metric ?? dash.params().metric, training: t.training ?? dash.params().training});
-  toonScherm(t.id); scroller().scrollTop = place[t.id] || 0;
+  toonScherm(t.id); scroller().scrollTop = place[t.id] || 0; window.krimp?.();
 });
 addEventListener('hashchange', fromLink); if (location.hash.length > 1) fromLink(); else history.replaceState({id: 'home', pad: [], diep: 0}, '');
 // Afdrukken: alle schermen onder elkaar

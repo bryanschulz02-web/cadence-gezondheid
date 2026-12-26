@@ -37,6 +37,7 @@
   const beeld = (id, scroll, balk = true) => {
     const p = kaal(pagina(id).cloneNode(true)); p.hidden = false; p.removeAttribute('style');
     const b = el('app' + (TABS.includes(id) ? '' : ' in-detail'), balk && TABS.includes(id) && kaal(app.querySelector('.bar').cloneNode(true)), p);
+    if (id === 'home') { const d = p.querySelector('.dials'); d.style.position = 'relative'; d.style.top = Math.max(0, scroll + (balk ? 0 : app.querySelector('.bar').offsetHeight)) + 'px'; if (id === current && ingeklapt()) b.classList.add('ingeklapt'); } // de ringen staan vast, ook in het stilstaande beeld
     b.style.top = -scroll + 'px'; return b;
   };
   const toneel = (...kids) => { const t = el('toneel', ...kids); t.inert = true; t.setAttribute('aria-hidden', 'true'); root.append(t); return t; };
@@ -170,10 +171,28 @@
   addEventListener('scroll', () => {
     const y = klem(scrollY, 0, Math.max(0, eind())), d = y - balkY; balkY = y; // begrensd: het naveren aan de rand telt niet mee
     if (performance.now() < rust || W() >= 760 || !TABS.includes(current) || app.hidden) return;
-    if (y < 56) { app.classList.remove('ingeklapt'); balkTot = 0; return; }
+    if (y < (current === 'home' ? krimpweg + 16 : 56)) { app.classList.remove('ingeklapt'); balkTot = 0; return; }
     if (d * balkTot < 0) balkTot = 0; balkTot += d;
     if (balkTot > 14) app.classList.add('ingeklapt'); else if (balkTot < -10) app.classList.remove('ingeklapt');
   }, {passive: true});
+
+  /* ---------- ringen op Home krimpen mee met het scrollen tot een regel onder de balk, zoals bij WHOOP ---------- */
+  const rij = document.querySelector('#home .dials'), RIJ = 44, KLEIN = 20; let krimpweg = 110, maten = null, vorigeP = -1;
+  const meet = () => {
+    if (maten?.w === rij.offsetWidth) return maten; const delen = [...rij.children].map((d) => { const r = d.querySelector('.ring'), l = d.querySelector('.label'); return {d, r, l, svg: r.querySelector('svg'), cijfer: r.querySelector('.content'), pijl: l.querySelector('.icon'), rx: r.offsetLeft, ry: r.offsetTop, rs: r.offsetWidth, lx: l.offsetLeft, ly: l.offsetTop, lh: l.offsetHeight, breed: KLEIN + 8 + l.offsetWidth - 16}; });
+    const ruimte = (rij.offsetWidth - delen.reduce((a, q) => a + q.breed, 0)) / delen.length; let x = ruimte / 2; delen.forEach((q) => { q.x = x; x += q.breed + ruimte; });
+    krimpweg = rij.offsetHeight - RIJ; vorigeP = -1; return (maten = {w: rij.offsetWidth, delen});
+  };
+  window.krimp = () => {
+    if (current !== 'home' || app.hidden || !rij.offsetWidth) return;
+    if (W() >= 760) { if (vorigeP !== -2) { vorigeP = -2; maten = null; rij.classList.remove('klein'); rij.style.removeProperty('--p'); rij.querySelectorAll('.ring, .label, .content, .icon, svg').forEach((e) => { e.style.transform = e.style.opacity = e.style.strokeWidth = ''; }); } return; }
+    const m = meet(), p = klem(scrollY / krimpweg); if (p === vorigeP) return; vorigeP = p; rij.style.setProperty('--p', p); rij.classList.toggle('klein', p === 1);
+    m.delen.forEach((q) => {
+      const s = 1 + (KLEIN / q.rs - 1) * p; q.r.style.transform = p ? `translate3d(${(q.x - q.rx) * p}px,${((RIJ - KLEIN) / 2 - q.ry) * p}px,0) scale(${s})` : '';
+      q.l.style.transform = p ? `translate3d(${(q.x + KLEIN + 8 - q.lx) * p}px,${((RIJ - q.lh) / 2 - q.ly) * p}px,0)` : ''; q.cijfer.style.opacity = klem(1 - p * 1.5); q.pijl.style.opacity = klem(1 - p * 2.5); q.svg.style.strokeWidth = p ? 9 + 9 * p : '';
+    });
+  };
+  addEventListener('scroll', krimp, {passive: true}); addEventListener('resize', krimp); dash.onData(krimp);
 
   /* ---------- omlaag trekken om te verversen ---------- */
   const wiel = el('wiel', ...Array.from({length: 8}, (_, i) => { const b = document.createElement('i'); b.style.setProperty('--i', i); return b; })); wiel.setAttribute('aria-hidden', 'true'); app.append(wiel);
