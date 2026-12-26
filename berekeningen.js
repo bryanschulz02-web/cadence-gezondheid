@@ -323,10 +323,10 @@ dash.calc('versnellers', {
     const rows = [], t = get('TRAINING'), p = get('HR_REST'), o = get('VO2MAX'), s = get('DAILY_STEPS'), z = get('SLEEP_DURATION');
     if (t && t.maand < 145) rows.push({id: 'training', actie: Math.ceil(150 - t.maand) + ' minuten per week erbij', hoe: 'Hartslag ' + Math.ceil(grenzen[0].matig) + ' tot ' + Math.floor(grenzen[0].zwaar) + ' is genoeg, daarboven telt een minuut dubbel.' + (hrvLaag ? ' Kies nu voor rustig, want je HRV is laag.' : ''), winst: winst(train(150) - train(t.maand))});
     if (o) rows.push({id: 'vo2max', actie: 'VO2max van ' + n(o.maand) + ' naar ' + n(o.maand + 1), hoe: hrvLaag ? 'Eén intervaltraining per week, zodra je HRV weer in je normale bereik zit.' : 'Eén intervaltraining per week, met de rest van je training rustig.', winst: winst((10 * Math.log(0.87)) / 3.5)});
-    if (p && p.maand - p.halfjaar >= 1) rows.push({id: 'rust', actie: 'Rusthartslag van ' + n(p.maand) + ' terug naar ' + n(p.halfjaar), hoe: 'Zo laag was hij gemiddeld in je half jaar. Regelmatig rustig duurwerk helpt het meest.', winst: winst(Math.log(1.09) * (p.halfjaar - p.maand))});
+    if (p && p.maand - p.halfjaar >= 1) rows.push({id: 'rust', actie: 'Rusthartslag van ' + n(p.maand) + ' terug naar ' + n(p.halfjaar), hoe: 'Zo laag was hij gemiddeld in je half jaar. ' + (hrvLaag ? 'Herstel eerst, daarna helpt rustig duurwerk het meest.' : 'Regelmatig rustig duurwerk helpt het meest.'), winst: winst(Math.log(1.09) * (p.halfjaar - p.maand))});
     if (s && s.maand < 7800) rows.push({id: 'stappen', actie: Math.ceil((8000 - s.maand) / 100) * 100 + ' stappen per dag erbij', hoe: 'Tot 8.000 per dag levert elke stap winst op.', winst: winst((10 * Math.log(0.88) * (8000 - s.maand)) / 1000)});
     if (z && z.maand < 6.9) rows.push({id: 'slaap', actie: Math.ceil(60 * (7 - z.maand)) + ' minuten langer slapen', hoe: 'Tot gemiddeld 7 uur per nacht levert dit winst op.', winst: winst(-10 * Math.log(1.06) * (7 - z.maand))});
-    return rows.filter((q) => q.winst < 0).sort((a, b) => a.winst - b.winst).slice(0, 3);
+    return rows.filter((q) => q.winst < 0).sort((a, b) => a.winst - b.winst);
   },
 });
 dash.calc('balans', {

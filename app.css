@@ -112,3 +112,18 @@ body { margin: 0; background: #101518; }
 }
 @media (prefers-reduced-motion: reduce) { #dash-root .druk { scale: none !important; opacity: .6; } #dash-root .refresh.busy .icon { animation: none; opacity: .4; } }
 @media print { #dash-root .plot.wacht > svg { opacity: 1; } }
+/* Normen die openklappen */
+#dash-root .flat .norm > summary.row { min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; }
+#dash-root .norm > summary::-webkit-details-marker { display: none; }
+#dash-root .norm + .norm > summary { border-top: 1px solid var(--line); }
+#dash-root .norm > summary > .number { margin-left: auto; }
+#dash-root .norm > summary .icon { flex: none; color: var(--muted); transition: rotate .3s; }
+#dash-root .norm[open] > summary .icon { rotate: 90deg; }
+#dash-root .normuit { padding: 6px 0 16px; }
+#dash-root .normuit .row { min-height: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+#dash-root .normuit .goed > span { color: var(--action); }
+#dash-root .normuit > p { margin: 0; font-size: 13px; line-height: 19px; }
+#dash-root .normcijfers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 12px; }
+#dash-root .normcijfers > div { display: grid; align-content: start; justify-items: start; gap: 2px; font-size: 13px; line-height: 19px; }
+#dash-root .normcijfers .let-op .number, #dash-root .normcijfers .let-op .number + .muted { color: var(--oranje); }
+@media (prefers-reduced-motion: reduce) { #dash-root .norm > summary .icon { transition: none; } }
