@@ -6,12 +6,12 @@
   const glad = (x, w) => { const c = [0]; x.forEach((v) => c.push(c[c.length - 1] + v)); return x.map((_, i) => { const a = Math.max(0, i - w), b = Math.min(x.length, i + w + 1); return (c[b] - c[a]) / (b - a); }); };
   const sd = (x, w) => { const a = glad(x.map((v) => v * v), w), b = glad(x, w); return a.map((v, i) => Math.sqrt(Math.max(0, v - b[i] * b[i]))); }, helling = (x) => x.map((_, i) => (i === 0 ? x[1] - x[0] : i === x.length - 1 ? x[i] - x[i - 1] : (x[i + 1] - x[i - 1]) / 2));
   const kenmerken = (n, hart, hrv, bat) => {
-    const t = []; for (let i = 1; i < n; i += 2) t.push(i); const N = t.length, H = opT(t, hart), lv = opT(t, hrv).map(Math.log), B = opT(t, bat), hm = mediaan(H), hs = spreiding(H) + 1, vm = mediaan(lv), vs = spreiding(lv) + 0.05, hz = H.map((v) => (v - hm) / hs), vz = lv.map((v) => (v - vm) / vs);
+    const t = []; for (let i = 1; i < n; i += 2) t.push(i); const N = t.length, H = opT(t, hart), lv = opT(t, hrv).map(Math.log), B = bat.length > 3 ? opT(t, bat) : null, hm = mediaan(H), hs = spreiding(H) + 1, vm = mediaan(lv), vs = spreiding(lv) + 0.05, hz = H.map((v) => (v - hm) / hs), vz = lv.map((v) => (v - vm) / vs);
     const X = [t.map((v) => v / 60), t.map((v) => v / n), t.map((v) => (n - v) / 60)];
     for (const w of [1, 3, 7, 15, 30]) X.push(glad(hz, w), glad(vz, w));
     for (const w of [3, 7, 15]) X.push(sd(H, w).map((v) => Math.log(v + 0.3)), sd(vz, w));
     for (const w of [5, 10, 20]) for (const z of [glad(hz, 2), glad(vz, 2)]) X.push(z.map((v, i) => (i + w < N ? z[i + w] : z[N - 1]) - v), z.map((v, i) => v - (i - w >= 0 ? z[i - w] : z[0])));
-    const min = (a, b) => a.map((v, i) => v - b[i]); X.push(min(glad(hz, 3), glad(hz, 25)), min(glad(vz, 3), glad(vz, 25)), helling(hz).map(Math.abs), helling(glad(B, 7)));
+    const min = (a, b) => a.map((v, i) => v - b[i]); X.push(min(glad(hz, 3), glad(hz, 25)), min(glad(vz, 3), glad(vz, 25)), helling(hz).map(Math.abs), B ? helling(glad(B, 7)) : t.map(() => M.m[X.length + 3]));
     for (let j = -10; j <= 10; j += 2) X.push(hz.map((_, i) => hz[klem(i + j, 0, N - 1)]), vz.map((_, i) => vz[klem(i + j, 0, N - 1)]));
     // Laag, midden en hoog in de buurt, rangorde in de nacht en sprongen
     const deel = (l, p) => { const q = p * (l.length - 1), a = Math.floor(q); return l[a] + (q - a) * ((l[a + 1] ?? l[a]) - l[a]); };
@@ -35,7 +35,7 @@
   window.laadFasen = () => (bezig ??= fetch('fasenmodel.json').then((r) => { if (!r.ok) throw new Error('model'); return r.json(); }).then((j) => { M = j; }).catch((e) => { bezig = null; throw e; }));
   window.fasenKlaar = () => !!M;
   window.schatFasen = ({van, tot, hart, hrv, batterij}, som) => {
-    const n = Math.round((tot - van) / 6e4); if (!M || n < 120 || hart.length < n / 5 || hrv.length < n / 12 || batterij.length < 4 || som.some((v) => v == null) || Math.abs(som.reduce((a, b) => a + b, 0) - n) > 20) return null;
+    const n = Math.round((tot - van) / 6e4); if (!M || n < 120 || hart.length < n / 5 || hrv.length < n / 12 || som.some((v) => v == null) || Math.abs(som.reduce((a, b) => a + b, 0) - n) > 20) return null;
     const E = kansen(kenmerken(n, hart, hrv, batterij)), doel = som.map((v) => v / 2), b = [0, 0, 0, 0]; let best = null;
     for (let r = 0; r < 40; r++) { const y = pad(E, b), tel = [0, 0, 0, 0]; y.forEach((k) => tel[k]++); const fout = tel.reduce((t, v, k) => t + Math.abs(v - doel[k]), 0); if (!best || fout < best[0]) best = [fout, y]; if (fout <= 4) break; doel.forEach((d, k) => { b[k] += klem((d - tel[k]) / Math.max(d, 8), -1, 1) * (r < 25 ? 1.2 : 0.4); }); }
     return best[1];

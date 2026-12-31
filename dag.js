@@ -26,7 +26,7 @@
   };
 
   /* ---------- ophalen: rustig, dag voor dag terug ---------- */
-  const nodig = (d) => { const c = cijfers[d]; if (!c) return true; if (c.leeg) return d >= plus(nu(), -1) && c.op !== nu() + uur(); if (c.half) return Date.now() - (c.tijd || 0) > 36e5; return d === nu() ? Date.now() - (c.tijd || 0) > 6e5 : c.op <= d; }, uur = () => new Date().getHours();
+  const nodig = (d) => { const c = cijfers[d]; if (!c) return true; if (c.leeg) return d >= plus(nu(), -1) && c.op !== nu() + uur(); if (ruw[d] && !ruw[d].batterij.length && d >= plus(nu(), -3) && Date.now() - (c.tijd || 0) > 6e5) return true; if (c.half) return Date.now() - (c.tijd || 0) > 36e5; return d === nu() ? Date.now() - (c.tijd || 0) > 6e5 : c.op <= d; }, uur = () => new Date().getHours();
   // Ademhaling, stress en slaapbehoefte per nacht, een maand per keer. De eerste keer een half jaar terug, daarna alleen de laatste maand
   let nachten = null; const leesN = () => { nachten ??= dash.bewaard('garminnachten') || {l: {}, tot: null, op: 0}; return nachten; };
   window.garminnacht = (d) => (aan() ? leesN().l[d] || null : null); window.garminadem = () => aan() && Object.values(leesN().l).some((q) => q.a != null);
@@ -74,8 +74,8 @@
   const sd = (x, w) => { const a = glad(x.map((v) => v * v), w), b = glad(x, w); return a.map((v, i) => Math.sqrt(Math.max(0, v - b[i] * b[i]))); };
   const opT = (t, p) => { let j = 0; return t.map((x) => { if (x <= p[0][0]) return p[0][1]; if (x >= p[p.length - 1][0]) return p[p.length - 1][1]; while (p[j + 1][0] < x) j++; const [a, v] = p[j], [b, w] = p[j + 1]; return v + ((w - v) * (x - a)) / (b - a); }); };
   window.schatStress = (r, act, totaal, M = model) => {
-    if (!M || r.hart.length < 60 || r.batterij.length < 3) return null;
-    const t = []; for (let i = 0; i <= r.hart[r.hart.length - 1][0]; i += 3) t.push(i); const N = t.length, H = opT(t, r.hart), u = []; for (let i = 0; i < r.hart[r.hart.length - 1][0]; i += 60) u.push(i); if (u.length < 2) return null; const bu = opT(u, r.batterij), B = opT(t, u.map((q, i) => [q, bu[i]])), s_ = [...H].sort((a, b) => a - b), med = N % 2 ? s_[N >> 1] : (s_[(N >> 1) - 1] + s_[N >> 1]) / 2, rust = r.rust || s_[Math.floor(N * 0.03)], sl = slaap(r), G = (w) => glad(H, w);
+    if (!M || r.hart.length < 60) return null;
+    const t = []; for (let i = 0; i <= r.hart[r.hart.length - 1][0]; i += 3) t.push(i); const N = t.length, H = opT(t, r.hart), u = []; for (let i = 0; i < r.hart[r.hart.length - 1][0]; i += 60) u.push(i); if (u.length < 2) return null; const bu = r.batterij.length > 2 ? opT(u, r.batterij) : u.map(() => 55), B = opT(t, u.map((q, i) => [q, bu[i]])), s_ = [...H].sort((a, b) => a - b), med = N % 2 ? s_[N >> 1] : (s_[(N >> 1) - 1] + s_[N >> 1]) / 2, rust = r.rust || s_[Math.floor(N * 0.03)], sl = slaap(r), G = (w) => glad(H, w);
     const X = [H.map((v) => v - rust), t.map((q) => +binnen(q, sl)), t.map((q) => +binnen(q, act)), t.map((q) => Math.log1p(act.reduce((m, a) => (q > a.tot ? Math.min(m, q - a.tot) : m), 600))), t.map((q) => q / 60)];
     for (const w of [1, 3, 7, 15, 30]) X.push(G(w).map((v) => v - rust)); for (const w of [2, 5, 10]) X.push(sd(H, w).map((v) => Math.log(v + 0.5)));
     const min = (a, b) => a.map((v, i) => v - b[i]); X.push(min(G(1), G(10)), min(G(2), G(30)), H.map((v) => v - med)); for (const w of [2, 5, 10, 20]) X.push(B.map((_, i) => { const a = Math.max(0, i - w), c = Math.min(N - 1, i + w); return (B[c] - B[a]) / (((c - a) * 3) / 60 + 1e-9); })); X.push(B);
@@ -88,12 +88,13 @@
   };
   const laadModel = () => { if (model || laadt) return; laadt = true; fetch('stressmodel.json').then((r) => { if (!r.ok) throw new Error('model'); return r.json(); }).then((j) => { model = j; laadt = false; lijnbak = []; dash.draw('daglijn'); dash.draw('dagkop'); }).catch((e) => { console.warn('stress', e.message); setTimeout(() => { laadt = false; }, 3e4); }); };
   let lijnbak = [];
-  const stress = (d) => { const r = ruw[d]; if (!r) return null; laadModel(); const z = rows('stresszones').find((q) => q.date === d), s_ = [d, r.hart.length, !!model, z && [z.rust, z.laag, z.midden, z.hoog].join()].join('|'); if (lijnbak[0] !== s_) { const m = schatStress(r, trainingen(d), z ? [z.rust, z.laag, z.midden, z.hoog] : null); lijnbak = [s_, m && glad(m.v, 2).map((v, i) => [m.t[i], klem(v, 0, 100) * 0.03])]; } return lijnbak[1]; };
+  const stress = (d) => { const r = ruw[d]; if (!r) return null; laadModel(); const z = rows('stresszones').find((q) => q.date === d), s_ = [d, r.hart.length, r.batterij.length, !!model, z && [z.rust, z.laag, z.midden, z.hoog].join()].join('|'); if (lijnbak[0] !== s_) { const m = schatStress(r, trainingen(d), z ? [z.rust, z.laag, z.midden, z.hoog] : null); lijnbak = [s_, m && glad(m.v, 2).map((v, i) => [m.t[i], klem(v, 0, 100) * 0.03])]; } return lijnbak[1]; };
 
   /* ---------- tekenen ---------- */
   const NIVEAU = [[1, 'Laag', 'var(--sleep)'], [2, 'Gemiddeld', 'var(--action)'], [9, 'Hoog', 'var(--oranje)']], niveau = (v) => NIVEAU.find((q) => v < q[0]); let nr = 0;
   const PUNT = {stress, hart: (d) => ruw[d]?.hart, batterij: (d) => ruw[d]?.batterij};
   const leeg = (el, d) => { const c = cijfers[d]; el.replaceChildren(h('p', 'muted', fout && !ruw[d] ? koppeling.FOUT[fout] : c?.leeg ? 'Garmin heeft van deze dag nog geen gegevens.' : 'Laden…')); };
+  dash.draw('stressnoot', (el) => { const r = aan() && ruw[dag()]; el.textContent = `Schaal van 0 tot 3, zoals bij WHOOP. Een eigen schatting uit je hartslag${r && r.batterij.length < 3 ? '. Je Body Battery van deze dag ontbreekt, dus hij is wat minder nauwkeurig' : ' en Body Battery. In onze test zat hij gemiddeld 0,2 naast de stress van Garmin'}.`; });
   dash.draw('daglijn', (el) => {
     if (!aan()) return; lees(); const d = dag(), wat = el.dataset.wat, r = ruw[d], p = r && PUNT[wat](d); if (!r) { leeg(el, d); return; } if (!p || p.length < 3) { el.replaceChildren(h('p', 'muted', wat === 'stress' && !model ? 'Laden…' : 'Nog te weinig metingen.')); return; }
     el.replaceChildren(); const v = p.map((q) => q[1]), sc = wat === 'stress' ? {min: 0, max: 3, guides: [3, 2, 1, 0]} : wat === 'batterij' ? {min: 0, max: 100, guides: [100, 75, 50, 25, 0]} : scale(v, 60), tekst = wat === 'stress' ? (g) => F.d1.format(g) : String;

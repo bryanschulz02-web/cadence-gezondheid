@@ -39,6 +39,8 @@ const tijd = (v) => (v && typeof v === 'object' ? tijd(v.date) : typeof v === 'n
 // Mist één onderdeel, dan komt de rest wel. Te vaak gevraagd of een foute sleutel stopt alles
 const deel = (p) => p.catch((e) => { if (e.status === 429 || e.status === 424) throw e; return undefined; });
 const getal = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+// Body Battery per kwartier. Welke kolom de tijd en de stand is, zegt Garmin er zelf bij
+const batterijLijst = (d) => { const k = d?.bodyBatteryValueDescriptorDTOList || [], w = (n, anders) => k.find((q) => String(q.bodyBatteryValueDescriptorKey).toLowerCase() === n)?.bodyBatteryValueDescriptorIndex ?? anders, a = w('timestamp', 0), b = w('bodybatterylevel', 1); return (d?.bodyBatteryValuesArray || []).map((q) => [tijd(q[a]), q[b]]); };
 const dagErvoor = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
 
 const nacht = async (sleutel, datum) => {
@@ -48,12 +50,12 @@ const nacht = async (sleutel, datum) => {
   // Punten binnen de nacht, als [minuten na het inslapen, waarde]
   const punten = (l, laag, hoog) => { const m = new Map(); for (const [t, v] of l) if (t >= van && t <= tot && typeof v === 'number' && v >= laag && v <= hoog) m.set(Math.round((t - van) / 6e4), v); return [...m].sort((a, b) => a[0] - b[0]); };
   const hartdag = async (d) => { const r = await lees(token, '/wellness-service/wellness/dailyHeartRate?date=' + d), k = r?.heartRateValueDescriptors || [], w = (n, anders) => k.find((q) => String(q.key).toLowerCase() === n)?.index ?? anders, a = w('timestamp', 0), b = w('heartrate', 1); return (r?.heartRateValues || []).map((q) => [tijd(q[a]), q[b]]); };
-  const [h1, h2, hrv, bb] = await Promise.all([deel(hartdag(dagErvoor(datum))), deel(hartdag(datum)), deel(lees(token, '/hrv-service/hrv/' + datum)), deel(lees(token, `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${dagErvoor(datum)}&endDate=${datum}`))]), hs = hrv?.hrvSummary;
+  const [h1, h2, hrv, bb] = await Promise.all([deel(hartdag(dagErvoor(datum))), deel(hartdag(datum)), deel(lees(token, '/hrv-service/hrv/' + datum)), deel(lees(token, `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${dagErvoor(datum)}&endDate=${datum}&chunks=96`))]), hs = hrv?.hrvSummary;
   return {
     datum, van, tot, verschil: Math.round((tijd(s.sleepStartTimestampLocal) - van) / 6e4) || 0,
     hart: punten([...(h1 || []), ...(h2 || [])], 25, 230),
     hrv: punten((hrv?.hrvReadings || []).map((q) => [tijd(q.readingTimeGMT), q.hrvValue]), 1, 400),
-    batterij: punten((Array.isArray(bb) ? bb : []).flatMap((d) => d.bodyBatteryValuesArray || []).map((q) => [tijd(q[0]), q[1]]), 0, 100),
+    batterij: punten((Array.isArray(bb) ? bb : []).flatMap(batterijLijst), 0, 100),
     fasen: ['deep', 'light', 'rem', 'awake'].map((f) => (getal(s[f + 'SleepSeconds']) == null ? null : s[f + 'SleepSeconds'] / 60)), // minuten diep, licht, REM en wakker
     adem: [s.averageRespirationValue, s.lowestRespirationValue, s.highestRespirationValue].map(getal), stress: getal(s.avgSleepStress), nodig: [s.sleepNeed?.baseline, s.sleepNeed?.actual].map(getal),
     hrvNormaal: hs ? {gemiddeld: getal(hs.lastNightAvg), week: getal(hs.weeklyAvg), van: getal(hs.baseline?.balancedLow), tot: getal(hs.baseline?.balancedUpper), stand: typeof hs.status === 'string' ? hs.status : null} : null,
@@ -63,11 +65,11 @@ const nacht = async (sleutel, datum) => {
 
 // Eén dag: hartslag en Body Battery als [minuten na middernacht, waarde], en wat je Body Battery veranderde
 const dag = async (sleutel, datum) => {
-  const token = await nieuwePas(sleutel), [h, bb] = await Promise.all([lees(token, '/wellness-service/wellness/dailyHeartRate?date=' + datum), deel(lees(token, `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${datum}&endDate=${datum}`))]), b = Array.isArray(bb) ? bb[0] : null;
+  const token = await nieuwePas(sleutel), [h, bb] = await Promise.all([lees(token, '/wellness-service/wellness/dailyHeartRate?date=' + datum), deel(lees(token, `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${datum}&endDate=${datum}&chunks=96`))]), b = Array.isArray(bb) ? bb[0] : null;
   const van = [tijd(h?.startTimestampGMT), tijd(b?.startTimestampGMT)].find((v) => v > 0), lokaal = [tijd(h?.startTimestampLocal), tijd(b?.startTimestampLocal)].find((v) => v > 0); if (!van) return {datum, leeg: true};
   const punten = (l, laag, hoog) => { const m = new Map(); for (const q of l || []) { const t = Math.round((tijd(q[0]) - van) / 6e4), v = q[1]; if (t >= 0 && t <= 1500 && typeof v === 'number' && v >= laag && v <= hoog) m.set(t, v); } return [...m].sort((x, y) => x[0] - y[0]); };
   const k = h?.heartRateValueDescriptors || [], w = (n, anders) => k.find((q) => String(q.key).toLowerCase() === n)?.index ?? anders, a = w('timestamp', 0), c = w('heartrate', 1);
-  return {datum, van, compleet: bb !== undefined, verschil: Math.round((lokaal - van) / 6e4) || 0, rust: h?.restingHeartRate ?? null, hart: punten((h?.heartRateValues || []).map((q) => [q[a], q[c]]), 25, 230), batterij: punten(b?.bodyBatteryValuesArray, 0, 100),
+  return {datum, van, compleet: bb !== undefined, verschil: Math.round((lokaal - van) / 6e4) || 0, rust: h?.restingHeartRate ?? null, hart: punten((h?.heartRateValues || []).map((q) => [q[a], q[c]]), 25, 230), batterij: punten(batterijLijst(b), 0, 100),
     momenten: (b?.bodyBatteryActivityEvent || []).map((e) => ({soort: String(e.eventType), van: Math.round((tijd(e.eventStartTimeGmt) - van) / 6e4), duur: Math.round((e.durationInMilliseconds || 0) / 6e4), effect: e.bodyBatteryImpact ?? null})).filter((e) => Number.isFinite(e.van))};
 };
 

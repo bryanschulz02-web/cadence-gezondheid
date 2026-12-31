@@ -50,7 +50,7 @@
   };
   const stand = () => {
     const k = instelling(), d = datum(); if (!k || !d) return null; const b = bak.get(d); if (b && (b.laadt || b.fout || !b.n.leeg && b.n.compleet || Date.now() - b.op < 6e5)) return b;
-    const oud = dash.bewaard('nachten')?.[d]; if (oud) { const v = {n: oud, op: Date.now()}; bak.set(d, v); return v; }
+    const oud = dash.bewaard('nachten')?.[d]; if (oud && (oud.batterij.length || current !== 'slaap')) { const v = {n: oud, op: Date.now()}; bak.set(d, v); return v; }
     if (current !== 'slaap') return b || null; haal(k, d); return bak.get(d);
   };
   // Buiten de kaart, want een verborgen kaart tekent zichzelf niet
@@ -83,6 +83,7 @@
   const goed = () => { const b = stand(); return b?.n && !b.n.leeg ? b.n : null; }, gem = (l) => Math.round(l.reduce((a, q) => a + q[1], 0) / l.length);
   // Slaapfases: eigen schatting, met de totalen per fase van je horloge
   const KLEUR = ['var(--deep)', 'var(--light)', 'var(--rem)', 'var(--awake)']; let fasebak = [], laadt = false;
+  const aanNacht = () => !!instelling() && !!datum();
   const fasen = (n) => {
     const r = rows('halfjaar').find((q) => q.date === n.datum), w = rows('metingen').find((q) => q.date === n.datum)?.SLEEP_AWAKE_DURATION, som = r && [r.SLEEP_DEEP_DURATION, r.SLEEP_LIGHT_DURATION, r.SLEEP_REM_DURATION, w ?? 0].map((v) => (v == null ? null : v * 60)), sleutel = JSON.stringify([n.datum, n.van, n.hart.length, n.hrv.length, som]);
     if (fasebak[0] !== sleutel) { let y = null; try { y = som ? schatFasen(n, som) : null; } catch (e) { console.warn('fasen', e.message); } fasebak = [sleutel, y]; } return fasebak[1];
@@ -104,7 +105,14 @@
     const groep = h('div', 'segment'); groep.setAttribute('role', 'group'); groep.setAttribute('aria-label', 'Weergave van je fases');
     [['Tijden', true], ['Totalen', false]].forEach(([t_, v]) => { const b = h('button', '', t_); b.type = 'button'; b.setAttribute('aria-pressed', String(keuze.tijden === v)); b.addEventListener('click', () => { keuze.tijden = v; if (!v) keuze.fase = null; opnieuw(); }); groep.append(b); }); el.append(groep);
   });
-  dash.draw('fasenoot', (el) => { el.textContent = nachtkeuze.stukken() ? 'De tijden zijn een eigen schatting uit je hartslag en HRV. In onze test was dit 81% van de tijd gelijk aan Garmin. Korte momenten wakker mist hij vaak.' : ''; });
+  // Lukt de schatting niet, dan staat erbij waarom
+  const reden = () => {
+    const b = stand(), n = b?.n && !b.n.leeg ? b.n : null; if (!n) return ''; if (!fasenKlaar()) return laadt ? '' : 'De berekening van je fases kon niet laden. Heb je internet?';
+    const r = rows('halfjaar').find((q) => q.date === n.datum), som = r && [r.SLEEP_DEEP_DURATION, r.SLEEP_LIGHT_DURATION, r.SLEEP_REM_DURATION], duur = (n.tot - n.van) / 6e4, w = (rows('metingen').find((q) => q.date === n.datum)?.SLEEP_AWAKE_DURATION ?? 0) * 60;
+    const t = !som || som.some((v) => v == null) ? 'de duur per fase van deze nacht ontbreekt nog in OpenAthlete' : Math.abs(som.reduce((a, v) => a + v * 60, w) - duur) > 20 ? 'de slaaptijden van Garmin en OpenAthlete verschillen te veel' : n.hart.length < duur / 5 ? 'er zijn te weinig hartslagmetingen' : n.hrv.length < duur / 12 ? 'er zijn te weinig HRV-metingen' : 'er ging iets mis in de berekening';
+    return `Wanneer je in welke fase zat, kon de app voor deze nacht niet schatten: ${t}.`;
+  };
+  dash.draw('fasenoot', (el) => { el.textContent = nachtkeuze.stukken() ? 'De tijden zijn een eigen schatting uit je hartslag en HRV. In onze test was dit 81% van de tijd gelijk aan Garmin. Korte momenten wakker mist hij vaak.' : aanNacht() ? reden() : ''; });
   dash.draw('nachthart', (el) => vul(el, true, (n) => { const s_ = nachtkeuze.stukken(), k = s_ ? keuze.fase : null; lijn(el, n, n.hart, {naam: 'hartslag', eenheid: 'bpm', kleur: 'var(--sleep)', span: 20, laagste: k == null, licht: k == null ? null : {kleur: KLEUR[k], l: s_.l.filter((q) => q.k === k)}}); }));
   dash.draw('nachthrv', (el) => vul(el, false, (n) => lijn(el, n, n.hrv, {naam: 'HRV', eenheid: 'ms', kleur: 'var(--recovery)', span: 40})));
   dash.draw('nachtkop', (el) => { const n = goed(), l = n?.[el.dataset.wat] || []; el.textContent = l.length ? `Gemiddeld ${gem(l)} ${el.dataset.wat === 'hrv' ? 'ms' : 'bpm'}` : ''; });
