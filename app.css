@@ -499,3 +499,5 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .rwaarde { display: grid; justify-items: end; gap: 2px; text-align: right; } #dash-root .rwaarde .tverschil { font-size: 12px; } #dash-root .card > .onderaan { margin: 14px 0 0; }
 #dash-root .recordtag { margin-left: 8px; padding: 2px 7px; border-radius: 5px; background: var(--action); color: var(--bg); font-size: 11px; line-height: 15px; font-weight: 700; white-space: nowrap; } #dash-root .recordlijn { display: block; width: 100%; height: auto; margin: 4px 0 8px; }
 #dash-root .vraag > .vol { grid-column: 1 / -1; }
+/* hardlopen */
+#dash-root #lopen [data-draw="loopvoorspelling"] { margin-top: 10px; } #dash-root #kilometerkaart .knop { margin-top: 12px; }

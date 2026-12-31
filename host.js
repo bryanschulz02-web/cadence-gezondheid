@@ -26,9 +26,13 @@
     jaar: () => ['get_metrics', {from: day(-367), types: ['HR_REST', 'VO2MAX', 'DAILY_STEPS', 'SLEEP_DURATION']}],
     jaartrainingen: () => ['get_activities', {from: day(-364), to: P.end, limit: 300}],
     vet: () => ['get_metrics', {from: day(-190), types: ['BODY_FAT']}],
+    looprecent: () => ['get_records', {sport: 'RUNNING', since: day(-119)}],
+    looprecords: () => ['get_records', {sport: 'RUNNING'}],
+    looptrainingen: () => ['get_activities', {from: day(-364), to: P.end, sport: 'RUNNING', limit: 300}],
   };
   // Van het profiel alleen bewaren wat de app gebruikt: geen naam, gewicht of blessures
-  const KRIMP = {atleet: (a) => ({athlete: {gender: a.athlete?.gender ?? null, timeZone: a.athlete?.timeZone ?? null}, metrics: (a.metrics || []).filter((m) => ['HR_MAX', 'HR_REST', 'BODY_FAT'].includes(m.type)).map(({type, value}) => ({type, value})), zones: (a.zones || []).filter((z) => z.type === 'HEARTRATE').map(({type, index, name, ranges}) => ({type, index, name, ranges}))})};
+  const looptijden = (a) => ({records: (a.records || []).filter((r) => r.type === 'best_time').map(({type, distanceKm, value, date}) => ({type, distanceKm, value, date}))});
+  const KRIMP = {looprecent: looptijden, looprecords: looptijden, atleet: (a) => ({athlete: {gender: a.athlete?.gender ?? null, timeZone: a.athlete?.timeZone ?? null}, metrics: (a.metrics || []).filter((m) => ['HR_MAX', 'HR_REST', 'BODY_FAT'].includes(m.type)).map(({type, value}) => ({type, value})), zones: (a.zones || []).filter((z) => z.type === 'HEARTRATE').map(({type, index, name, ranges}) => ({type, index, name, ranges}))})};
   let nr = 0;
   const call = async (method, params, token = store.get('sleutel')) => {
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
@@ -55,7 +59,7 @@
       const uit = await tool(...vraag()), answer = KRIMP[id] ? KRIMP[id](uit) : uit;
       L[id].fn({answer}); // klopt de vorm niet, dan blijven de vorige gegevens staan
       if (!store.get('sleutel')) return;
-      raw[id] = answer; failed[id] = null; store.set('bron:' + id, answer); if (LATER[id]) { store.set('dag:' + id, P.end); return; } store.set('tijd', Date.now()); if (id === 'atleet') nieuweDag(true);
+      raw[id] = answer; failed[id] = null; store.set('bron:' + id, answer); if (LATER[id]) { store.set('dag:' + id, P.end); return true; } store.set('tijd', Date.now()); if (id === 'atleet') nieuweDag(true); return true;
     } catch (e) { failed[id] = e.code || 'fout'; console.warn(id, e.message); }
     finally { busy[id] = false; update(); }
   };
