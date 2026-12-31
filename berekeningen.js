@@ -405,7 +405,7 @@ dash.calc('laatsteNacht', {
       kop: r.date === dash.params().end ? 'Afgelopen nacht' : 'Nacht naar ' + when(r.date, {weekday: 'short', day: 'numeric', month: 'short'}),
       tijden: t ? t.bedtime + ' tot ' + t.wakeTime : null,
       duur: hm(r.SLEEP_DURATION),
-      zin: Math.floor(m / 60) + ' uur en ' + (m % 60) + ' minuten geslapen.' + (halfjaar.some((q) => q.SLEEP_SCORE != null) ? '' : ' Je horloge stuurt geen slaapscore.'),
+      zin: Math.floor(m / 60) + ' uur en ' + (m % 60) + ' minuten geslapen.' + (r.SCORE_EIGEN ? ' De score is een eigen schatting uit je slaapduur en fases, want er kwam geen score binnen.' : r.SLEEP_SCORE == null ? ' Voor deze nacht is er geen slaapscore.' : ''),
     }];
   },
 });

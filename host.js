@@ -62,12 +62,21 @@
   /* ---------- gegevens, berekeningen en tekenen ---------- */
   // Heeft iemand nog geen enkele meting, dan is een berekening leeg en niet kapot
   const bereken = (id, into) => { try { return C[id].fn(...into); } catch (e) { const d = id !== 'halfjaar' && L.halfjaar && data('halfjaar'); if (d && d.status === 'ok' && !d.data.length) return []; throw e; } };
+  // Komt er voor een nacht geen slaapscore binnen, dan een eigen schatting uit slaapduur en fases. Gemaakt op nachten met een score van Garmin; geen formule van Garmin of WHOOP
+  const schatScore = (r) => {
+    const u = r.SLEEP_DURATION, d = r.SLEEP_DEEP_DURATION, m = r.SLEEP_REM_DURATION, deel = (v, vol) => Math.min(1, Math.max(0, v / vol)); if (!(u > 0) || d == null || m == null || r.SLEEP_LIGHT_DURATION == null || d + m + r.SLEEP_LIGHT_DURATION <= 0) return null;
+    return Math.round(Math.min(100, Math.max(1, -10 + 75 * deel(u, (window.persoon?.slaapBasis() ?? 7.5) + 0.5) + 15 * deel(d / u, 0.2) + 20 * deel(m / u, 0.25))));
+  };
+  const metScore = (id, l) => {
+    if (id !== 'halfjaar' && id !== 'metingen') return l; const vul = (r, bron) => { const s = r.SLEEP_SCORE == null && bron ? schatScore(bron) : null; return s == null ? r : {...r, SLEEP_SCORE: s, SCORE_EIGEN: true}; };
+    if (id === 'halfjaar') return l.map((r) => vul(r, r)); if (!raw.halfjaar || l.every((r) => r.SLEEP_SCORE != null)) return l; const per = new Map(L.halfjaar.fn({answer: raw.halfjaar}).rows.map((r) => [r.date, r])); return l.map((r) => vul(r, per.get(r.date)));
+  };
   const compute = (id) => {
     if (id === 'bedtijden') return {status: 'ok', data: store.get('bedtijden') || []};
     if (L[id]) {
       const refreshing = !!busy[id];
       if (!raw[id]) return {status: failed[id] && !refreshing ? 'error' : 'loading', data: null, refreshing};
-      return {status: 'ok', data: L[id].fn({answer: raw[id]}).rows, refreshing};
+      return {status: 'ok', data: metScore(id, L[id].fn({answer: raw[id]}).rows), refreshing};
     }
     if (!C[id]) return {status: 'error', data: null};
     const into = C[id].inputs.map(data), bad = into.find((d) => d.status === 'error') || into.find((d) => d.status === 'loading');
