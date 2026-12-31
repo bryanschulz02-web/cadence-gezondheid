@@ -30,6 +30,12 @@ const number = (text, unit) => h('span', 'number', text, unit && unit !== '%' ? 
 const M = {
   EFFICIENTIE: {naam: 'Efficiëntie', eenheid: '%', fmt: 'd0', icon: 'meter'},
   INSPANNING: {naam: 'Belasting', eenheid: '', fmt: 'd1', icon: 'staven'},
+  INBED: {naam: 'Tijd in bed', eenheid: 'uur', fmt: 'uur', icon: 'klok'},
+  TEKORT: {naam: 'Slaaptekort', eenheid: 'uur', fmt: 'uur', icon: 'maan'},
+  HR_NACHT: {naam: 'Nachthartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
+  HR_EERSTE: {naam: 'Eerste uur slaap', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
+  DAILY_CALORIES: {naam: 'Calorieën', eenheid: 'kcal', fmt: 'd0', icon: 'staven'},
+  HR_AVG_DAILY: {naam: 'Gemiddelde hartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
   GEHAALD: {naam: 'Geslapen tegenover nodig', eenheid: '%', fmt: 'd0', icon: 'maan'},
   HRV_LAST_NIGHT_AVG: {naam: 'HRV', eenheid: 'ms', fmt: 'd0', icon: 'puls'},
   HR_REST: {naam: 'Rusthartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
@@ -265,8 +271,8 @@ dash.draw('trendlijn', (el) => {
 
 /* ---------- schermen ---------- */
 // Detailschermen liggen als een stapel op een tabblad: pad is wat eronder ligt, parent het scherm waar Terug heen gaat
-const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte'];
-const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed'};
+const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte', 'rapport'];
+const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', rapport: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed'};
 let current = 'home', parent = 'home', pad = [];
 const place = {}, scroller = () => document.scrollingElement;
 // In een browser hoort de terugknop bij de schermen; als app op het beginscherm is er geen terugknop
@@ -326,7 +332,7 @@ addEventListener('afterprint', () => { if (before) toonScherm(before); before = 
 
 // Toerentellers: alleen voor metingen met duidelijke zones. De gekleurde boog toont welke waarden goed zijn.
 (() => {
-  const BLAUW = 'var(--sleep)', GROEN = 'var(--action)', GEEL = 'var(--recovery-mid)', ORANJE = 'var(--oranje)', HALF = 115;
+  const BLAUW = 'var(--sleep)', GROEN = 'var(--action)', GEEL = 'var(--recovery-mid)', ORANJE = 'var(--oranje)', HALF = 110;
   const one = (id, key, value) => first(id, key, value);
   // Eigen normaal: gemiddelde plus of min één standaardafwijking, op een schaal van drie
   const eigen = (metric, onder, boven) => () => {
@@ -356,19 +362,18 @@ addEventListener('afterprint', () => { if (before) toonScherm(before); before = 
   };
   let nr = 0;
   const bouw = (el, m) => {
-    const id = 'staart-' + ++nr, svg = s('svg', {viewBox: '0 0 200 172', role: 'img'}), N = 92, stap = (2 * HALF) / N;
+    const id = 'staart-' + ++nr, svg = s('svg', {viewBox: '0 0 200 154', role: 'img'}), N = 92, stap = (2 * HALF) / N;
     const laag = (cls, r) => {
       const g = s('g', {class: cls});
-      for (let i = 0; i < N; i++) { const a = -HALF + i * stap, c = kleur(m, m.min + ((i + 0.5) / N) * (m.max - m.min)); g.append(s('path', {d: boog(a, Math.min(HALF, a + stap + 0.5), r), style: `stroke: ${c}`})); }
+      for (let i = -3; i < N + 3; i++) { const a = -HALF + i * stap, c = kleur(m, m.min + (Math.max(0.5, Math.min(N - 0.5, i + 0.5)) / N) * (m.max - m.min)); g.append(s('path', {d: boog(a, a + stap + 0.5, r), style: `stroke: ${c}`})); }
       return g;
     };
-    const rand = laag('rand', 88);
-    for (const [a, v] of [[-HALF, m.min], [HALF, m.max]]) { const [cx, cy] = punt(a, 88); rand.append(s('circle', {cx, cy, r: 1.75, style: `fill: ${kleur(m, v)}`})); }
-    const verloop = s('linearGradient', {id, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 8, y2: 52}), defs = s('defs', {});
-    [[0, 1], [0.24, 1], [0.27, 0.55], [1, 0]].forEach(([o, a]) => verloop.append(s('stop', {offset: o, style: `stop-color: var(--text); stop-opacity: ${a}`}))); defs.append(verloop);
-    const wijzer = s('g', {class: 'wijzer'}); wijzer.append(s('rect', {x: 97.2, y: 8, width: 5.6, height: 44, rx: 2.4, style: `fill: url(#${id})`}));
-    svg.append(defs, laag('gloed', 79), rand, wijzer);
-    if (m.einden) svg.append(s('text', {class: 'eind', x: 34, y: 158, 'text-anchor': 'middle'}, m.einden[0]), s('text', {class: 'eind', x: 166, y: 158, 'text-anchor': 'middle'}, m.einden[1]));
+    const vorm = s('clipPath', {id: id + '-v'}), boogdeel = s('g', {'clip-path': `url(#${id}-v)`}); vorm.append(s('path', {d: `M${punt(-HALF, 88)}A88 88 0 1 1 ${punt(HALF, 88)}A4.8 4.8 0 0 1 ${punt(HALF, 78.4)}A78.4 78.4 0 1 0 ${punt(-HALF, 78.4)}A4.8 4.8 0 0 1 ${punt(-HALF, 88)}Z`})); boogdeel.append(laag('gloed', 83.2), laag('rand', 86.75));
+    const verloop = s('linearGradient', {id, gradientUnits: 'userSpaceOnUse', x1: 0, x2: 0, y1: 9.1, y2: 47.5}), defs = s('defs', {});
+    [[0, 1], [0.17, 1], [0.175, 0.6], [1, 0]].forEach(([o, a]) => verloop.append(s('stop', {offset: o, style: `stop-color: var(--text); stop-opacity: ${a}`}))); defs.append(verloop);
+    const wijzer = s('g', {class: 'wijzer'}); wijzer.append(s('rect', {x: 96.65, y: 9.1, width: 6.7, height: 38.4, rx: 1.7, style: `fill: url(#${id})`}));
+    defs.append(vorm); svg.append(defs, boogdeel, wijzer);
+    if (m.einden) svg.append(s('text', {class: 'eind', x: 30, y: 148, 'text-anchor': 'middle'}, m.einden[0]), s('text', {class: 'eind', x: 170, y: 148, 'text-anchor': 'middle'}, m.einden[1]));
     const midden = h('div', 'midden'), onder = h('p', 'muted');
     el.replaceChildren(svg, midden, onder);
     return {svg, wijzer, midden, onder};

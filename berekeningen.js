@@ -75,14 +75,14 @@ dash.loader('halfjaar', {
   description: 'Zet de reeksen van OpenAthlete om naar één rij per dag, met bed- en opstaantijd als die er zijn.',
   fn: ({answer}) => {
     if (!answer || !Array.isArray(answer.series)) throw new Error('OpenAthlete gaf geen meetreeksen terug.');
-    const cols = [...answer.series.map((s) => s.type), 'bedtime', 'wakeTime', 'hrMin', 'hrMinTime'];
+    const cols = [...answer.series.map((s) => s.type), 'bedtime', 'wakeTime', 'hrMin', 'hrMinTime', 'hrAvg', 'hrFirstHourAvg'];
     const days = new Map();
     const put = (date, key, value) => {
       if (!days.has(date)) days.set(date, Object.fromEntries([['date', date], ...cols.map((t) => [t, null])]));
       days.get(date)[key] = value;
     };
     for (const s of answer.series) for (const v of s.values) put(v.date, s.type, v.value);
-    for (const n of answer.nights || []) { put(n.date, 'bedtime', n.bedtime); put(n.date, 'wakeTime', n.wakeTime); put(n.date, 'hrMin', n.hrMin ?? null); put(n.date, 'hrMinTime', n.hrMinTime ?? null); }
+    for (const n of answer.nights || []) { put(n.date, 'bedtime', n.bedtime); put(n.date, 'wakeTime', n.wakeTime); put(n.date, 'hrMin', n.hrMin ?? null); put(n.date, 'hrMinTime', n.hrMinTime ?? null); put(n.date, 'hrAvg', n.hrAvg ?? null); put(n.date, 'hrFirstHourAvg', n.hrFirstHourAvg ?? null); }
     return {columns: ['date', ...cols], rows: [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1))};
   },
 });
@@ -549,19 +549,21 @@ dash.calc('dagreeks', {
     const by = (l) => new Map(l.map((r) => [r.date, r])), n = by(nachten), h = by(herstelPerDag), b = by(belastingTot);
     const bij = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : []; };
     const ritme = by(bij('regelmaatPerDag')), slaap = by(bij('metingenTot')), train = bij('trainingsminuten'), week = (dag) => { const t = Date.parse(dag); return train.filter((q) => { const g = (t - Date.parse(q.date)) / 864e5; return g >= 0 && g < 7; }).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0); };
+    const klok = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)), bed = by(bij('slaaptijden')), inbed = (d) => { const q = bed.get(d); return q ? ((klok(q.wakeTime) - klok(q.bedtime) + 1440) % 1440) / 60 : null; };
     let vo2 = null;
     const dagen = halfjaarTot.map((r, i) => {
       const wakker = slaap.get(r.date)?.SLEEP_AWAKE_DURATION;
       const f = n.get(r.date) || {}, l = b.get(r.date) || {}; vo2 = r.VO2MAX ?? vo2;
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
         rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
-        INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? belastingVan(r.date, l.load, r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
+        INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? belastingVan(r.date, l.load, r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null,
+        INBED: inbed(r.date) ?? (wakker == null || !r.SLEEP_DURATION ? null : r.SLEEP_DURATION + wakker), HR_NACHT: r.hrAvg ?? null, HR_EERSTE: r.hrFirstHourAvg ?? null, DAILY_CALORIES: slaap.get(r.date)?.DAILY_CALORIES ?? null, HR_AVG_DAILY: slaap.get(r.date)?.HR_AVG_DAILY ?? null};
     });
     const basis = persoon.slaapBasis();
     dagen.forEach((r, i) => {
       const vorige = dagen.slice(Math.max(0, i - 7), i).map((q) => q.SLEEP_DURATION).filter((v) => v != null), genoeg = vorige.length >= 4;
       r.NODIG_BELASTING = genoeg ? Math.min(30, 0.25 * (dagen[i - 1].load || 0)) / 60 : null; r.NODIG_SCHULD = genoeg ? Math.min(1, Math.max(0, (basis - vorige.reduce((a, v) => a + v, 0) / vorige.length) / 2)) : null;
-      r.BEHOEFTE = genoeg ? basis + r.NODIG_BELASTING + r.NODIG_SCHULD : null; r.GEHAALD = genoeg && r.SLEEP_DURATION != null ? Math.min(100, Math.round((100 * r.SLEEP_DURATION) / r.BEHOEFTE)) : null;
+      r.TEKORT = r.NODIG_SCHULD; r.BEHOEFTE = genoeg ? basis + r.NODIG_BELASTING + r.NODIG_SCHULD : null; r.GEHAALD = genoeg && r.SLEEP_DURATION != null ? Math.min(100, Math.round((100 * r.SLEEP_DURATION) / r.BEHOEFTE)) : null;
     });
     return dagen;
   },
