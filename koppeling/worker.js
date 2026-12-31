@@ -1,4 +1,4 @@
-// Geeft één nacht uit Garmin door aan de app Cadence Gezondheid. Alleen lezen, bewaart en logt niets.
+// Geeft één nacht of één dag uit Garmin door aan de app Cadence Gezondheid. Alleen lezen, bewaart en logt niets.
 // Geheimen in Cloudflare (Settings, Variables and Secrets): GARMIN_SLEUTEL en TOEGANG (code uit de app, minstens 32 tekens).
 const GARMIN = 'https://personal.connectapi.garmin.com';
 const APP = 'https://bryanschulz02-web.github.io';
@@ -34,8 +34,11 @@ const lees = async (token, pad) => {
   try { return JSON.parse(t); } catch { throw new Fout('garmin', 502); }
 };
 
-// Tijden van Garmin zijn milliseconden, of tekst in GMT zonder Z
-const tijd = (v) => (typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(/Z$|[+-]\d\d:\d\d$/.test(v) ? v : v + 'Z') : NaN);
+// Tijden van Garmin zijn milliseconden, tekst in GMT zonder Z, of volgens hun documentatie een object met date
+const tijd = (v) => (v && typeof v === 'object' ? tijd(v.date) : typeof v === 'number' ? v : typeof v === 'string' ? Date.parse(/Z$|[+-]\d\d:\d\d$/.test(v) ? v : v + 'Z') : NaN);
+// Mist één onderdeel, dan komt de rest wel. Te vaak gevraagd of een foute sleutel stopt alles
+const deel = (p) => p.catch((e) => { if (e.status === 429 || e.status === 424) throw e; return undefined; });
+const getal = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const dagErvoor = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
 
 const nacht = async (sleutel, datum) => {
@@ -45,23 +48,34 @@ const nacht = async (sleutel, datum) => {
   // Punten binnen de nacht, als [minuten na het inslapen, waarde]
   const punten = (l, laag, hoog) => { const m = new Map(); for (const [t, v] of l) if (t >= van && t <= tot && typeof v === 'number' && v >= laag && v <= hoog) m.set(Math.round((t - van) / 6e4), v); return [...m].sort((a, b) => a[0] - b[0]); };
   const hartdag = async (d) => { const r = await lees(token, '/wellness-service/wellness/dailyHeartRate?date=' + d), k = r?.heartRateValueDescriptors || [], w = (n, anders) => k.find((q) => String(q.key).toLowerCase() === n)?.index ?? anders, a = w('timestamp', 0), b = w('heartrate', 1); return (r?.heartRateValues || []).map((q) => [tijd(q[a]), q[b]]); };
-  // Mist één onderdeel, dan komt de rest wel. Te vaak gevraagd of een foute sleutel stopt alles
-  const deel = (p) => p.catch((e) => { if (e.status === 429 || e.status === 424) throw e; return null; });
-  const [h1, h2, hrv, bb] = await Promise.all([deel(hartdag(dagErvoor(datum))), deel(hartdag(datum)), deel(lees(token, '/hrv-service/hrv/' + datum)), deel(lees(token, `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${dagErvoor(datum)}&endDate=${datum}`))]);
+  const [h1, h2, hrv, bb] = await Promise.all([deel(hartdag(dagErvoor(datum))), deel(hartdag(datum)), deel(lees(token, '/hrv-service/hrv/' + datum)), deel(lees(token, `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${dagErvoor(datum)}&endDate=${datum}`))]), hs = hrv?.hrvSummary;
   return {
     datum, van, tot, verschil: Math.round((tijd(s.sleepStartTimestampLocal) - van) / 6e4) || 0,
     hart: punten([...(h1 || []), ...(h2 || [])], 25, 230),
     hrv: punten((hrv?.hrvReadings || []).map((q) => [tijd(q.readingTimeGMT), q.hrvValue]), 1, 400),
     batterij: punten((Array.isArray(bb) ? bb : []).flatMap((d) => d.bodyBatteryValuesArray || []).map((q) => [tijd(q[0]), q[1]]), 0, 100),
+    fasen: ['deep', 'light', 'rem', 'awake'].map((f) => (getal(s[f + 'SleepSeconds']) == null ? null : s[f + 'SleepSeconds'] / 60)), // minuten diep, licht, REM en wakker
+    adem: [s.averageRespirationValue, s.lowestRespirationValue, s.highestRespirationValue].map(getal), stress: getal(s.avgSleepStress), nodig: [s.sleepNeed?.baseline, s.sleepNeed?.actual].map(getal),
+    hrvNormaal: hs ? {gemiddeld: getal(hs.lastNightAvg), week: getal(hs.weeklyAvg), van: getal(hs.baseline?.balancedLow), tot: getal(hs.baseline?.balancedUpper), stand: typeof hs.status === 'string' ? hs.status : null} : null,
     compleet: !!(h1 && h2 && hrv && bb),
   };
+};
+
+// Eén dag: hartslag en Body Battery als [minuten na middernacht, waarde], en wat je Body Battery veranderde
+const dag = async (sleutel, datum) => {
+  const token = await nieuwePas(sleutel), [h, bb] = await Promise.all([lees(token, '/wellness-service/wellness/dailyHeartRate?date=' + datum), deel(lees(token, `/wellness-service/wellness/bodyBattery/reports/daily?startDate=${datum}&endDate=${datum}`))]), b = Array.isArray(bb) ? bb[0] : null;
+  const van = [tijd(h?.startTimestampGMT), tijd(b?.startTimestampGMT)].find((v) => v > 0), lokaal = [tijd(h?.startTimestampLocal), tijd(b?.startTimestampLocal)].find((v) => v > 0); if (!van) return {datum, leeg: true};
+  const punten = (l, laag, hoog) => { const m = new Map(); for (const q of l || []) { const t = Math.round((tijd(q[0]) - van) / 6e4), v = q[1]; if (t >= 0 && t <= 1500 && typeof v === 'number' && v >= laag && v <= hoog) m.set(t, v); } return [...m].sort((x, y) => x[0] - y[0]); };
+  const k = h?.heartRateValueDescriptors || [], w = (n, anders) => k.find((q) => String(q.key).toLowerCase() === n)?.index ?? anders, a = w('timestamp', 0), c = w('heartrate', 1);
+  return {datum, van, compleet: bb !== undefined, verschil: Math.round((lokaal - van) / 6e4) || 0, rust: h?.restingHeartRate ?? null, hart: punten((h?.heartRateValues || []).map((q) => [q[a], q[c]]), 25, 230), batterij: punten(b?.bodyBatteryValuesArray, 0, 100),
+    momenten: (b?.bodyBatteryActivityEvent || []).map((e) => ({soort: String(e.eventType), van: Math.round((tijd(e.eventStartTimeGmt) - van) / 6e4), duur: Math.round((e.durationInMilliseconds || 0) / 6e4), effect: e.bodyBatteryImpact ?? null})).filter((e) => Number.isFinite(e.van))};
 };
 
 export default {
   async fetch(vraag, env) {
     const url = new URL(vraag.url);
     if (vraag.method === 'OPTIONS') return new Response(null, {status: 204, headers: {...kop, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '86400'}});
-    if (vraag.method !== 'GET' || url.pathname !== '/nacht') return antwoord({fout: 'onbekend'}, 404);
+    if (vraag.method !== 'GET' || !['/nacht', '/dag'].includes(url.pathname)) return antwoord({fout: 'onbekend'}, 404);
     try {
       if (typeof env.TOEGANG !== 'string' || env.TOEGANG.trim().length < 32) throw new Fout('instellen', 503);
       const code = (vraag.headers.get('Authorization') || '').replace(/^Bearer /, '');
@@ -69,7 +83,7 @@ export default {
       if (!env.GARMIN_SLEUTEL?.trim()) throw new Fout('instellen', 503);
       const datum = url.searchParams.get('datum') || '', t = /^\d{4}-\d\d-\d\d$/.test(datum) ? Date.parse(datum) : NaN;
       if (!(t <= Date.now() + 864e5 && t > Date.now() - 400 * 864e5) || new Date(t).toISOString().slice(0, 10) !== datum) throw new Fout('datum', 400);
-      return antwoord(await nacht(env.GARMIN_SLEUTEL.trim(), datum));
+      return antwoord(await (url.pathname === '/dag' ? dag : nacht)(env.GARMIN_SLEUTEL.trim(), datum));
     } catch (e) { return e instanceof Fout ? antwoord({fout: e.message}, e.status) : antwoord({fout: 'intern'}, 500); }
   },
 };

@@ -271,7 +271,7 @@ dash.draw('trendlijn', (el) => {
 
 /* ---------- schermen ---------- */
 // Detailschermen liggen als een stapel op een tabblad: pad is wat eronder ligt, parent het scherm waar Terug heen gaat
-const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte', 'rapport'];
+const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte', 'rapport', 'dag'];
 const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', rapport: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed'};
 let current = 'home', parent = 'home', pad = [];
 const place = {}, scroller = () => document.scrollingElement;

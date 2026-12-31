@@ -196,6 +196,7 @@ const krachtErbij = (dag) => {
 };
 // Kan OpenAthlete een training van die dag niet meetellen, of zijn er geen stappen en geen trainingen, dan is de dag niet bekend
 const belastingVan = (dag, load, stappen) => {
+  const heel = window.dagbelasting?.(dag); if (heel != null) return inspanning(Math.max(heel, load || 0) + krachtErbij(dag), 0);
   if (persoon.mistHartslag() && rows('trainingen').some((r) => r.date === dag && r.load == null && r.movingMinutes >= 10 && !isKracht(r))) return null;
   if (stappen == null && !load && !rows('halfjaar').slice(-14).some((r) => r.DAILY_STEPS != null)) return null;
   return inspanning((load || 0) + krachtErbij(dag), stappen);

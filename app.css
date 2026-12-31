@@ -445,7 +445,7 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root #nachtlijnen .nachtdeel + .nachtdeel { margin-top: 18px; } #dash-root #nachtlijnen .plot:has(> p) { height: auto; } #dash-root #nachtlijnen .nachtdeel.leeg { display: none; }
 #dash-root #nachtlijnen > p { margin: 12px 0 0; } #dash-root #nachtlijnen > p:empty { display: none; }
 #dash-root .instel .koppel summary { cursor: pointer; } #dash-root .instel .koppel .paar .knop { margin-top: 10px; } #dash-root .instel .koppel ol { margin: 10px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 20px; } #dash-root .instel .koppel li { margin-top: 6px; } #dash-root .instel .koppel a { color: var(--text); }
-@media screen and (min-width: 1100px) { #dash-root .detail .stack > #nachtlijnen { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } #dash-root .detail .stack > #nachtlijnen[hidden] { display: none; } #dash-root .stack:has(> #nachtlijnen:not([hidden])) > :is(#slaapfases, #slaapnodig) { order: 1; } #dash-root #nachtlijnen .nachtdeel + .nachtdeel { margin-top: 0; } #dash-root #nachtlijnen > p { grid-column: 1 / -1; } }
+@media screen and (min-width: 1100px) { #dash-root .detail .stack > #nachtlijnen { grid-column: span 2; } #dash-root .detail .stack > #nachtlijnen[hidden] { display: none; } #dash-root .detail .stack:has(> #nachtlijnen:not([hidden])) > #slaapfases { grid-column: span 2; } #dash-root #nachtlijnen .nachtdeel + .nachtdeel { margin-top: 0; } }
 
 /* Slaap en belasting van één dag, en het rapport */
 #dash-root #slaapnacht > p { margin: 0 0 4px; } #dash-root #slaapnacht > p.eersteuur { margin: 10px 0 0; } #dash-root .eersteuur:empty { display: none; }
@@ -466,3 +466,17 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .toeren .midden { display: block; height: 77cqw; padding: 0; } #dash-root .toeren .midden > * { position: absolute; left: 0; right: 0; translate: 0 -50%; white-space: nowrap; }
 #dash-root .toeren .midden > .number { top: 42cqw; font-size: 21cqw; } #dash-root .toeren .midden > .number small { font-size: 8cqw; } #dash-root .toeren .midden > .label { top: 60.6cqw; } #dash-root .toeren .midden > .muted { top: 69.6cqw; font-size: max(11px, 4.8cqw); line-height: 1.2; }
 #dash-root .toeren > p { margin: 0; }
+
+/* Slaapfases op tijd, zoals bij WHOOP */
+#dash-root #nachthartdeel { margin-bottom: 10px; } #dash-root #nachthartdeel .plot:has(> p) { height: auto; } #dash-root .harthoofd { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 8px; } #dash-root #nachthartdeel .segment { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 420px; margin: 12px auto 0; } #dash-root #nachthartdeel .segment button[aria-pressed=true] { background: var(--track); border-radius: 8px; }
+@media screen and (min-width: 1100px) { #dash-root .detail .stack:has(> #nachtlijnen:not([hidden])) > #slaapbijdragen { justify-content: flex-start; } #dash-root .stack:has(> #nachtlijnen:not([hidden])) > #slaapbijdragen .metric { flex: none; } }
+#dash-root button.fase.tijd { width: 100%; margin: 8px 0 0; padding: 11px 12px 12px; border: 1px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .045); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background-color .2s, border-color .2s, opacity .2s; }
+#dash-root button.fase.tijd.gekozen { border-color: rgba(255, 255, 255, .55); background: var(--bg); } #dash-root button.fase.tijd.uit { opacity: .62; }
+#dash-root button.fase.tijd .fasebaan { height: 16px; } #dash-root button.fase.tijd .fasebaan i { position: absolute; top: 0; bottom: 0; border-radius: 1.5px; } #dash-root .fasehint { margin: 0; }
+#dash-root #slaapfases > p[data-draw=fasenoot] { margin: 12px 0 0; } #dash-root [data-draw=fasenoot]:empty { display: none; }
+
+/* Je dag */
+#dash-root .daglijn .plot { display: block; height: 170px; } #dash-root .daglijn .plot:has(> p) { height: auto; } #dash-root #dagkaart { display: block; } #dash-root #dagkaart[hidden] { display: none; } #dash-root #dagkaart .plot { height: 120px; margin-top: 8px; }
+#dash-root .daglijn > p { margin: 10px 0 0; } #dash-root .dagsleutel { display: flex; justify-content: center; gap: 16px; margin: 20px 0 0; } #dash-root .dagsleutel span { display: inline-flex; align-items: center; gap: 6px; } #dash-root .dagsleutel i { width: 9px; height: 9px; border-radius: 2px; }
+#dash-root .momentrij { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); } #dash-root .momentrij:first-child { margin-top: 12px; } #dash-root .momentrij > span:first-child { display: grid; } #dash-root .momentrij .number small { margin-left: 6px; }
+@media screen and (min-width: 1100px) { #dash-root .stack:has(> #nachtlijnen:not([hidden])) > #totrust { order: 2; } #dash-root .detail .stack:has(> #nachtlijnen:not([hidden])):has(> #totrust:not([hidden])) > #slaapritme { grid-column: span 2; } }

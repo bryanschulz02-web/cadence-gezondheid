@@ -262,13 +262,20 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
     if (!n) { el.replaceChildren(h('p', 'muted', 'Van deze nacht zijn geen fases bekend.')); return; }
     const wak = new Map(rows('metingenTot').map((r) => [r.date, r.SLEEP_AWAKE_DURATION])), uur = (r, k) => (k === 'wakker' ? wak.get(r.date) ?? null : r[k]), voor = alle.slice(Math.max(0, i - 30), i), totaal = n.diep + n.rem + n.licht + (uur(n, 'wakker') || 0);
     const bereik = (k) => { const v = voor.map((r) => uur(r, k)).filter((x) => x != null); if (v.length < 7) return null; const g = gem(v), sd = Math.sqrt(gem(v.map((x) => (x - g) ** 2))); return [Math.max(0, g - sd), g + sd]; };
+    const tijd = window.nachtkeuze?.stukken(), opTijd = !!tijd && nachtkeuze.tijden, NR = {diep: 0, licht: 1, rem: 2, wakker: 3}, focus = el.contains(document.activeElement) ? document.activeElement.dataset.fase : null;
+    // Met tijden: een knop met de momenten waarop je in deze fase zat
+    const tijdrij = ([k, naam, kleur], v) => {
+      const nr = NR[k], aan = nachtkeuze.fase == null || nachtkeuze.fase === nr, balk = h('span', 'fasebaan'), l = tijd.l.filter((q) => q.k === nr); l.forEach((q) => { const i_ = h('i'); i_.style.cssText = `left: ${(100 * q.van) / tijd.eind}%; width: ${Math.max(0.5, (100 * (q.tot - q.van)) / tijd.eind)}%; background: ${aan ? kleur : 'var(--muted)'}`; balk.append(i_); });
+      const pc = h('span', 'deel', Math.round((100 * v) / totaal) + '%'), b = h('button', 'fase tijd' + (nachtkeuze.fase === nr ? ' gekozen' : aan ? '' : ' uit'), h('span', 'label', naam, pc), h('span', 'number', F.uur.format(v)), balk); if (aan) pc.style.color = kleur;
+      b.type = 'button'; b.dataset.fase = nr; b.setAttribute('aria-pressed', String(nachtkeuze.fase === nr)); b.setAttribute('aria-label', `${naam}, ${F.uur.format(v)} uur${l.length ? ': ' + l.map((q) => `${tijd.klok(q.van)} tot ${tijd.klok(q.tot)}`).join(', ') : ''}`); b.addEventListener('click', () => nachtkeuze.kies(nr)); return b;
+    };
     const rij = ([k, naam, kleur]) => {
-      const v = uur(n, k); if (v == null) return ''; const b = bereik(k), deel = Math.round((100 * v) / totaal), p = (x) => Math.min(100, (100 * x) / totaal), balk = h('span', 'fasebaan', h('i')); balk.firstChild.style.cssText = `width: ${p(v)}%; background: ${kleur}`;
+      const v = uur(n, k); if (v == null) return ''; if (opTijd) return tijdrij([k, naam, kleur], v); const b = bereik(k), deel = Math.round((100 * v) / totaal), p = (x) => Math.min(100, (100 * x) / totaal), balk = h('span', 'fasebaan', h('i')); balk.firstChild.style.cssText = `width: ${p(v)}%; background: ${kleur}`;
       if (b) { const m = h('b'); m.style.cssText = `left: ${p(b[0])}%; width: ${Math.max(1.5, p(b[1]) - p(b[0]))}%`; balk.append(m); } balk.setAttribute('role', 'img'); balk.setAttribute('aria-label', b ? `Normaal ${F.uur.format(b[0])} tot ${F.uur.format(b[1])}` : naam);
       const pc = h('span', 'deel', deel + '%'); pc.style.color = kleur; return h('div', 'fase', h('span', 'label', naam, pc), h('span', 'number', F.uur.format(v)), balk);
     };
     const herst = n.rem + n.diep, vg = gem(voor.map((r) => r.rem + r.diep)), op = vg == null ? 0 : Math.round((herst - vg) * 60), pijl = h('span', 'muted', op ? (op > 0 ? '▲ ' : '▼ ') : '', vg == null ? '' : 'normaal ' + F.uur.format(vg)); if (Math.abs(op) > 5) pijl.style.color = inkt[op > 0 ? 'goed' : 'slecht'];
     const teken2 = h('i', 'tweekleur');
-    el.replaceChildren(...(voor.length >= 7 ? [h('p', 'muted faseuitleg', h('i'), 'Jouw normale bereik, 30 nachten')] : []), ...[['wakker', 'Wakker', 'var(--awake)'], ['licht', 'Licht', 'var(--light)'], ['diep', 'Diep', 'var(--deep)'], ['rem', 'REM', 'var(--rem)']].map(rij).filter(Boolean), h('div', 'fase samen', h('span', 'label', teken2, 'Herstellende slaap'), h('span', 'number', F.uur.format(herst)), h('span', 'muted sub', 'REM en diep samen'), pijl));
+    el.replaceChildren(...(opTijd ? [h('p', 'muted fasehint', 'Tik op een fase om hem in je hartslag te zien.')] : voor.length >= 7 ? [h('p', 'muted faseuitleg', h('i'), 'Jouw normale bereik, 30 nachten')] : []), ...[['wakker', 'Wakker', 'var(--awake)'], ['licht', 'Licht', 'var(--light)'], ['diep', 'Diep', 'var(--deep)'], ['rem', 'REM', 'var(--rem)']].map(rij).filter(Boolean), h('div', 'fase samen', h('span', 'label', teken2, 'Herstellende slaap'), h('span', 'number', F.uur.format(herst)), h('span', 'muted sub', 'REM en diep samen'), pijl)); if (focus) el.querySelector(`[data-fase="${focus}"]`)?.focus({preventScroll: true});
   });
 })();
