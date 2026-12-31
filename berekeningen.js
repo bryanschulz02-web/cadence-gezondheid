@@ -445,7 +445,7 @@ dash.calc('halfjaarTot', {
   title: 'Gezondheid tot de gekozen dag',
   description: 'Alles tot en met de dag die je bovenaan kiest.',
   inputs: ['halfjaar'],
-  fn: (halfjaar) => { const dag = dash.params().dag; return dag ? halfjaar.filter((r) => r.date <= dag) : halfjaar; },
+  fn: (halfjaar) => { const dag = dash.params().dag, l = dag ? halfjaar.filter((r) => r.date <= dag) : halfjaar; return window.garminadem?.() ? l.map((r) => ({...r, RESPIRATION_RATE_AVG: garminnacht(r.date)?.a ?? null})) : l; },
 });
 dash.calc('metingenTot', {
   title: 'Stappen en stress tot de gekozen dag',
@@ -558,7 +558,7 @@ dash.calc('dagreeks', {
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
         rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
         INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? belastingVan(r.date, l.load, r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null,
-        INBED: inbed(r.date) ?? (wakker == null || !r.SLEEP_DURATION ? null : r.SLEEP_DURATION + wakker), HR_NACHT: r.hrAvg ?? null, HR_EERSTE: r.hrFirstHourAvg ?? null, DAILY_CALORIES: slaap.get(r.date)?.DAILY_CALORIES ?? null, HR_AVG_DAILY: slaap.get(r.date)?.HR_AVG_DAILY ?? null};
+        INBED: inbed(r.date) ?? (wakker == null || !r.SLEEP_DURATION ? null : r.SLEEP_DURATION + wakker), HR_NACHT: r.hrAvg ?? null, SLAAPSTRESS: window.garminnacht?.(r.date)?.s == null ? null : 0.03 * garminnacht(r.date).s, HR_EERSTE: r.hrFirstHourAvg ?? null, DAILY_CALORIES: slaap.get(r.date)?.DAILY_CALORIES ?? null, HR_AVG_DAILY: slaap.get(r.date)?.HR_AVG_DAILY ?? null};
     });
     const basis = persoon.slaapBasis();
     dagen.forEach((r, i) => {

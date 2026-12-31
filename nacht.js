@@ -5,7 +5,8 @@
   const instelling = () => { const k = dash.bewaard('koppeling'); return k?.adres && k.code ? k : null; };
   const vraag = async (k, datum, wat = 'nacht') => {
     let r, a; try { r = await fetch(`${BASIS(k)}/${wat}?datum=${datum}`, {headers: {Authorization: 'Bearer ' + k.code}, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(40000)}); a = await r.json(); } catch { throw new Error('net'); }
-    if (!r.ok) throw new Error(FOUT[a?.fout] ? a.fout : a?.fout === 'onbekend' && wat === 'dag' ? 'oud' : 'garmin');
+    if (!r.ok) throw new Error(FOUT[a?.fout] ? a.fout : a?.fout === 'onbekend' && wat !== 'nacht' ? 'oud' : 'garmin');
+    if (wat === 'nachten') { if (!Array.isArray(a.nachten)) throw new Error('garmin'); return a; }
     if (wat === 'dag') { if (!a.leeg && !['hart', 'batterij', 'momenten'].every((d) => Array.isArray(a[d]))) throw new Error('garmin'); return a; }
     if (!a.leeg && !['hart', 'hrv', 'batterij'].every((d) => Array.isArray(a[d]))) throw new Error('garmin'); return a;
   };
@@ -28,7 +29,7 @@
       return {adres, code};
     },
     async bewaar(k) {
-      const oud = instelling(); if (JSON.stringify(k) === JSON.stringify(oud)) return; bak.clear(); dash.bewaar('nachten', null); dash.bewaar('dagen', null); dash.bewaar('dagruw', null); window.dagleeg?.(); dash.bewaar('koppeling', k); if (!k) return;
+      const oud = instelling(); if (JSON.stringify(k) === JSON.stringify(oud)) return; bak.clear(); dash.bewaar('nachten', null); dash.bewaar('dagen', null); dash.bewaar('dagruw', null); dash.bewaar('garminnachten', null); window.dagleeg?.(); dash.bewaar('koppeling', k); if (!k) return;
       try { await vraag(k, dagVan(0)); } catch (e) { throw new Error('Opgeslagen, maar de Garmin-koppeling werkt nog niet. ' + FOUT[e.message]); }
     },
   };

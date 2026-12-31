@@ -6,7 +6,7 @@
   const lees = () => { cijfers ??= dash.bewaard('dagen') || {}; ruw ??= dash.bewaard('dagruw') || {}; }, nu = () => dash.params().end, dag = () => dash.params().dag || nu(), aan = () => !!window.koppeling?.instelling();
   const klok = (m) => String(Math.floor((((m % 1440) + 1440) % 1440) / 60)).padStart(2, '0') + ':' + String((((m % 60) + 60) % 60)).padStart(2, '0');
 
-  window.dagleeg = () => { cijfers = ruw = null; fout = null; wacht = 0; lijnbak = []; belastingbak.clear(); }; // andere koppeling: opnieuw beginnen
+  window.dagleeg = () => { cijfers = ruw = nachten = null; fout = null; wacht = 0; lijnbak = []; belastingbak.clear(); }; // andere koppeling: opnieuw beginnen
 
   /* ---------- uit één dag halen wat we bewaren ---------- */
   const trainingen = (d) => { const l = []; rows('trainingen').filter((r) => r.date === d && r.start && r.movingMinutes > 0).forEach((r) => { const van = Number(r.start.slice(11, 13)) * 60 + Number(r.start.slice(14, 16)); if (!l.some((q) => Math.abs(q.van - van) <= 10)) l.push({van, tot: van + Math.round(r.movingMinutes), sport: r.sport}); }); return l; };
@@ -27,11 +27,25 @@
 
   /* ---------- ophalen: rustig, dag voor dag terug ---------- */
   const nodig = (d) => { const c = cijfers[d]; if (!c) return true; if (c.leeg) return d >= plus(nu(), -1) && c.op !== nu() + uur(); if (c.half) return Date.now() - (c.tijd || 0) > 36e5; return d === nu() ? Date.now() - (c.tijd || 0) > 6e5 : c.op <= d; }, uur = () => new Date().getHours();
+  // Ademhaling, stress en slaapbehoefte per nacht, een maand per keer. De eerste keer een half jaar terug, daarna alleen de laatste maand
+  let nachten = null; const leesN = () => { nachten ??= dash.bewaard('garminnachten') || {l: {}, tot: null, op: 0}; return nachten; };
+  window.garminnacht = (d) => (aan() ? leesN().l[d] || null : null); window.garminadem = () => aan() && Object.values(leesN().l).some((q) => q.a != null);
+  const haalNachten = async (k) => {
+    leesN(); const eind = nu(), terug = nachten.terug ?? 0; if (nachten.oud > Date.now()) return; if (terug >= 6 && (nachten.l[eind] || Date.now() - nachten.op < 18e5)) return;
+    for (let i = terug < 6 ? terug : 0; i < (terug < 6 ? 6 : 1); i++) {
+      let r; try { r = await koppeling.vraag(k, plus(eind, -31 * i), 'nachten'); } catch (e) { if (e.message !== 'oud') throw e; nachten.oud = Date.now() + 36e5; return; } // het programma in Cloudflare kent dit nog niet: de rest gaat gewoon door
+      r.nachten.forEach((n) => { nachten.l[n.datum] = {a: n.adem?.[0] ?? null, l: n.adem?.[1] ?? null, h: n.adem?.[2] ?? null, s: n.stress ?? null, n: n.nodig?.[1] ?? n.nodig?.[0] ?? null}; });
+      if (terug < 6) nachten.terug = i + 1; nachten.op = Date.now(); nachten.l = Object.fromEntries(Object.entries(nachten.l).filter(([d]) => d > plus(eind, -200))); if (koppeling.instelling()?.code !== k.code) return; const {oud, ...houd} = nachten; dash.bewaar('garminnachten', houd); await new Promise((w) => setTimeout(w, PAUZE));
+    }
+    toon();
+  };
+  const nodigN = () => { leesN(); return !(nachten.oud > Date.now()) && ((nachten.terug ?? 0) < 6 || (!nachten.l[nu()] && Date.now() - nachten.op > 18e5)); };
   const haal = async () => {
     if (bezig || !aan() || document.hidden || Date.now() < wacht || !nu() || dash.data('trainingen').status === 'loading') return; lees();
-    const lijst = [dag(), ...Array.from({length: TERUG}, (_, i) => plus(nu(), -i))].filter((d, i, l) => l.indexOf(d) === i && nodig(d)); if (!lijst.length) return;
+    const lijst = [dag(), ...Array.from({length: TERUG}, (_, i) => plus(nu(), -i))].filter((d, i, l) => l.indexOf(d) === i && nodig(d)); if (!lijst.length && !nodigN()) return;
     bezig = true; const k = koppeling.instelling(), vers = {}; let n = 0;
     try {
+      if (lijst[0] !== nu()) await haalNachten(k);
       for (const d of lijst) {
         if (koppeling.instelling()?.code !== k.code || document.hidden) break;
         const r = await koppeling.vraag(k, d, 'dag'); fout = null;
@@ -39,7 +53,7 @@
         else { vers[d] = r; const na = vers[plus(d, 1)] || ruw[plus(d, 1)]; cijfers[d] = {...cijfers[d], ...verwerk(d, r, na), leeg: undefined, half: r.compleet === false || undefined, tijd: Date.now()}; }
         for (const e of [d, plus(d, 1)]) { const a = vers[e] || ruw[e], v = vers[plus(e, -1)] || ruw[plus(e, -1)]; if (a && cijfers[e] && !cijfers[e].leeg) { const c = nachtcijfers(a, v, cijfers[plus(e, -1)]?.wakker); if (c) cijfers[e].nacht = c; } }
         if (vers[d]) ruw[d] = r; const houd = Object.keys(ruw).sort().reverse().filter((e, i) => i < 4 || e === dag()); ruw = Object.fromEntries(houd.map((e) => [e, ruw[e]]));
-        if (++n === 1 || n % 7 === 0) toon(); await new Promise((w) => setTimeout(w, PAUZE));
+        if (++n === 1 || n % 7 === 0) toon(); await new Promise((w) => setTimeout(w, PAUZE)); if (d === nu()) await haalNachten(k);
       }
     } catch (e) { fout = e.message; console.warn('dag', e.message); wacht = Date.now() + (e.message === 'oud' ? 36e5 : 6e5); }
     bezig = false; cijfers = Object.fromEntries(Object.entries(cijfers).filter(([d]) => d > plus(nu(), -90))); if (aan()) { dash.bewaar('dagen', cijfers); dash.bewaar('dagruw', ruw); } toon();
@@ -109,7 +123,7 @@
   });
   dash.onData(() => {
     const uit = !aan(); if (!uit) lees(); [['dagkaart', uit], ['stresslijn', uit], ['totrust', uit || !cijfers[rows('laatsteNacht')[0]?.date]?.nacht]].forEach(([id, v]) => { const el = $(id); if (el && el.hidden !== v) el.hidden = v; });
-    if (uit) { cijfers = ruw = null; belastingbak.clear(); lijnbak = []; return; } if (!bezig) setTimeout(haal, 400);
+    if (uit) { cijfers = ruw = nachten = null; belastingbak.clear(); lijnbak = []; return; } if (!bezig) setTimeout(haal, 400);
   });
   addEventListener('visibilitychange', () => { if (!document.hidden) { wacht = Math.min(wacht, Date.now() + 3e4); setTimeout(haal, 1500); } });
 })();

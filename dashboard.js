@@ -34,6 +34,7 @@ const M = {
   TEKORT: {naam: 'Slaaptekort', eenheid: 'uur', fmt: 'uur', icon: 'maan'},
   HR_NACHT: {naam: 'Nachthartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
   HR_EERSTE: {naam: 'Eerste uur slaap', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
+  SLAAPSTRESS: {naam: 'Stress in je slaap', eenheid: 'van 3', fmt: 'd1', icon: 'stress'},
   DAILY_CALORIES: {naam: 'Calorieën', eenheid: 'kcal', fmt: 'd0', icon: 'staven'},
   HR_AVG_DAILY: {naam: 'Gemiddelde hartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},
   GEHAALD: {naam: 'Geslapen tegenover nodig', eenheid: '%', fmt: 'd0', icon: 'maan'},

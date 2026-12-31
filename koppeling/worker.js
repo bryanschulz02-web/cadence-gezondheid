@@ -71,11 +71,18 @@ const dag = async (sleutel, datum) => {
     momenten: (b?.bodyBatteryActivityEvent || []).map((e) => ({soort: String(e.eventType), van: Math.round((tijd(e.eventStartTimeGmt) - van) / 6e4), duur: Math.round((e.durationInMilliseconds || 0) / 6e4), effect: e.bodyBatteryImpact ?? null})).filter((e) => Number.isFinite(e.van))};
 };
 
+// Een maand aan nachten tot en met datum: ademhaling (gemiddeld, laagste, hoogste), stress in je slaap en slaapbehoefte in minuten (basis en die nacht)
+const nachten = async (sleutel, datum) => {
+  const van = new Date(Date.parse(datum) - 30 * 864e5).toISOString().slice(0, 10), l = await lees(await nieuwePas(sleutel), `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${van}&endDate=${datum}`);
+  return {van, tot: datum, nachten: (Array.isArray(l) ? l : []).filter((n) => /^\d{4}-\d\d-\d\d$/.test(n?.calendarDate) && n.sleepTimeSeconds > 0).map((n) => ({datum: n.calendarDate, adem: [n.averageRespirationValue, n.lowestRespirationValue, n.highestRespirationValue].map(getal), stress: getal(n.avgSleepStress), nodig: [n.sleepNeed?.baseline, n.sleepNeed?.actual].map(getal)}))};
+};
+
+const WAT = {__proto__: null, '/nacht': nacht, '/dag': dag, '/nachten': nachten};
 export default {
   async fetch(vraag, env) {
     const url = new URL(vraag.url);
     if (vraag.method === 'OPTIONS') return new Response(null, {status: 204, headers: {...kop, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '86400'}});
-    if (vraag.method !== 'GET' || !['/nacht', '/dag'].includes(url.pathname)) return antwoord({fout: 'onbekend'}, 404);
+    if (vraag.method !== 'GET' || !WAT[url.pathname]) return antwoord({fout: 'onbekend'}, 404);
     try {
       if (typeof env.TOEGANG !== 'string' || env.TOEGANG.trim().length < 32) throw new Fout('instellen', 503);
       const code = (vraag.headers.get('Authorization') || '').replace(/^Bearer /, '');
@@ -83,7 +90,7 @@ export default {
       if (!env.GARMIN_SLEUTEL?.trim()) throw new Fout('instellen', 503);
       const datum = url.searchParams.get('datum') || '', t = /^\d{4}-\d\d-\d\d$/.test(datum) ? Date.parse(datum) : NaN;
       if (!(t <= Date.now() + 864e5 && t > Date.now() - 400 * 864e5) || new Date(t).toISOString().slice(0, 10) !== datum) throw new Fout('datum', 400);
-      return antwoord(await (url.pathname === '/dag' ? dag : nacht)(env.GARMIN_SLEUTEL.trim(), datum));
+      return antwoord(await WAT[url.pathname](env.GARMIN_SLEUTEL.trim(), datum));
     } catch (e) { return e instanceof Fout ? antwoord({fout: e.message}, e.status) : antwoord({fout: 'intern'}, 500); }
   },
 };
