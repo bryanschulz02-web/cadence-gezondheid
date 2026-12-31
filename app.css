@@ -175,6 +175,7 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .chart .maandstreep { stroke-width: 2.4; stroke-linecap: round; }
 #dash-root .chart .omlijnd { paint-order: stroke; stroke: #1F282D; stroke-width: 4px; stroke-linejoin: round; }
 #dash-root .chart .klein { font-size: 11px; }
+#dash-root .chart .staaf.eerder { fill-opacity: .4; }
 #dash-root .chart .streep { stroke: var(--text); stroke-opacity: .55; stroke-dasharray: 3 3; }
 #dash-root .chart .streeptekst { font: 700 10px var(--font-text); fill: var(--text); paint-order: stroke; stroke: #1F282D; stroke-width: 4px; stroke-linejoin: round; }
 #dash-root .chart .staaf, #dash-root .chart .value { transition: opacity .15s; }
@@ -183,6 +184,8 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .grafieklegenda:empty { display: none; }
 #dash-root .grafieklegenda .muted { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; }
 #dash-root .grafieklegenda i { width: 9px; height: 9px; border-radius: 2px; }
+#dash-root .grafieklegenda i.stippel { width: 18px; height: 0; border-radius: 0; border-top: 1px dashed var(--text); opacity: .7; }
+#dash-root #vetverloop > p { margin: 12px 0 0; } #dash-root [data-draw=vetzin]:empty { display: none; }
 /* Trendscherm */
 #dash-root .trend .number.big { margin: 4px 0 8px; }
 #dash-root .trendkies { flex: 1 1 240px; max-width: 320px; }
@@ -428,11 +431,12 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .sleeg { padding: 8px 0 2px; }
 #dash-root .schaalgroep .normuit > p + p { margin-top: 8px; }
 #dash-root .card > p[data-draw=leeftijdlijnzin], #dash-root #tempoverloop > p { margin: 12px 0 0; } #dash-root [data-draw=leeftijdlijnzin]:empty { display: none; }
-#dash-root :is(#leeftijdverloop, #tempoverloop) .plot:has(> p) { height: auto; }
+#dash-root :is(#leeftijdverloop, #tempoverloop, #vetverloop) .plot:has(> p) { height: auto; }
 @media screen and (min-width: 1100px) {
   #dash-root #leeftijd .stack > #normen { grid-column: 1 / -1; order: 2; justify-content: flex-start; }
   #dash-root .schalen { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
   #dash-root #normen .schalen { flex: none; }
   #dash-root #leeftijd .stack > :is(#leeftijdverloop, #tempoverloop) { grid-column: span 3; order: 3; }
   #dash-root #leeftijd .stack > #vo2-verloop { order: 4; grid-column: 1 / -1; }
+  #dash-root #leeftijd .stack > #vetverloop, #dash-root #leeftijd .stack > #vetverloop:not([hidden]) ~ #vo2-verloop { order: 4; grid-column: span 3; }
 }

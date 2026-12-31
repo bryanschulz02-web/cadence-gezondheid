@@ -23,6 +23,7 @@
   const LATER = {
     jaar: () => ['get_metrics', {from: day(-367), types: ['HR_REST', 'VO2MAX', 'DAILY_STEPS', 'SLEEP_DURATION']}],
     jaartrainingen: () => ['get_activities', {from: day(-364), to: P.end, limit: 300}],
+    vet: () => ['get_metrics', {from: day(-190), types: ['BODY_FAT']}],
   };
   // Van het profiel alleen bewaren wat de app gebruikt: geen naam, gewicht of blessures
   const KRIMP = {atleet: (a) => ({athlete: {gender: a.athlete?.gender ?? null, timeZone: a.athlete?.timeZone ?? null}, metrics: (a.metrics || []).filter((m) => ['HR_MAX', 'HR_REST', 'BODY_FAT'].includes(m.type)).map(({type, value}) => ({type, value})), zones: (a.zones || []).filter((z) => z.type === 'HEARTRATE').map(({type, index, name, ranges}) => ({type, index, name, ranges}))})};

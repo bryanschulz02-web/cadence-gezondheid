@@ -189,14 +189,27 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
   dash.draw('mini', (el) => teken(el, el.dataset.metric, Number(el.dataset.days)));
   dash.draw('minilegenda', (el) => legenda(el, el.dataset.metric, Number(el.dataset.days)));
   // Bed- en opstaantijd: zwevende staven met de tijden erbij
+  // Stippellijn: je gemiddelde van de 30 nachten ervoor. WHOOP noemt dit je beste tijd, maar zegt niet hoe die wordt berekend
+  const nachten = () => {
+    const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)), l = rows('slaaptijden').map((r) => { const op = min(r.wakeTime); let bed = min(r.bedtime); if (bed > op) bed -= 1440; return {...r, bed, op}; });
+    return l.map((r, i) => { const t = Date.parse(r.date), v = l.slice(Math.max(0, i - 30), i).filter((q) => t - Date.parse(q.date) <= 30 * DAG); return {...r, gewoon: v.length >= 14 ? [gem(v.map((q) => q.bed)), gem(v.map((q) => q.op)), v.length] : null}; }).slice(-7);
+  };
+  const klok = (m) => { const v = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+  dash.draw('ritmelegenda', (el) => {
+    const l = nachten(), g = l.length > 2 && l[l.length - 1].gewoon; el.replaceChildren(...(g ? [h('span', 'muted', h('i', 'stippel'), `Gemiddeld ${klok(g[0])} tot ${klok(g[1])}, ${g[2]} nachten`)] : []));
+  });
   dash.draw('ritme', (el) => {
-    const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)), l = rows('slaaptijden').slice(-7).map((r) => { const op = min(r.wakeTime); let bed = min(r.bedtime); if (bed > op) bed -= 1440; return {...r, bed, op}; });
+    const l = nachten(), tijden = l.flatMap((r) => (r.gewoon || []).slice(0, 2));
     chart(el, ['slaaptijden'], () => l.length > 2, () => {
-      const lo = Math.floor((Math.min(...l.map((r) => r.bed)) - 40) / 180) * 180, hi = Math.ceil((Math.max(...l.map((r) => r.op)) + 40) / 180) * 180, guides = Array.from({length: (hi - lo) / 180 + 1}, (_, i) => lo + i * 180), uur = (v) => String((((v / 60) % 24) + 24) % 24).padStart(2, '0') + ':00';
+      const lo = Math.floor((Math.min(...l.map((r) => r.bed), ...tijden) - 40) / 180) * 180, hi = Math.ceil((Math.max(...l.map((r) => r.op), ...tijden) + 40) / 180) * 180, guides = Array.from({length: (hi - lo) / 180 + 1}, (_, i) => lo + i * 180), uur = (v) => String((((v / 60) % 24) + 24) % 24).padStart(2, '0') + ':00';
       const f = frame(el, 'Bed- en opstaantijd: ' + l.map((r) => `${weekday(r.date)} ${r.bedtime} tot ${r.wakeTime}`).join(', '), guides, uur), y = (v) => f.top + ((v - lo) / (hi - lo)) * (f.bottom - f.top), vakje = (f.right - f.left) / l.length, w = Math.min(26, vakje * 0.5), xs = l.map((_, i) => plek(f, i, l.length));
       markeer(f, l.length);
       guides.forEach((g) => f.svg.append(s('path', {class: 'grid', d: `M${f.left} ${y(g)}H${f.right}`}), s('text', {class: 'axis', x: 0, y: y(g) + 3.5}, uur(g))));
-      const delen = l.map((r, i) => { const e = [s('path', {class: 'staaf', d: vak(xs[i] - w / 2, y(r.bed), w, y(r.op) - y(r.bed), 3), style: `fill: ${SLAAP}`}), s('text', {class: 'value klein', x: xs[i], y: y(r.bed) - 5, 'text-anchor': 'middle'}, r.bedtime), s('text', {class: 'value klein', x: xs[i], y: y(r.op) + 13, 'text-anchor': 'middle'}, r.wakeTime)]; f.svg.append(...e); return e; });
+      // Zoals bij WHOOP: alleen de laatste nacht heeft kleur en tijden, zodat de stippellijnen leesbaar blijven. De andere tijden zie je als je de nacht aanraakt
+      const delen = l.map((r, i) => { const nu = i === l.length - 1, tijd = (v, dy, t) => s('text', {class: 'value omlijnd', x: Math.min(xs[i], f.right - 15), y: y(v) + dy, 'text-anchor': 'middle', style: `fill: ${SLAAP}`}, t); return [s('path', {class: 'staaf' + (nu ? '' : ' eerder'), d: vak(xs[i] - w / 2, y(r.bed), w, y(r.op) - y(r.bed), 3), style: `fill: ${SLAAP}`}), ...(nu ? [tijd(r.bed, -6, r.bedtime), tijd(r.op, 15, r.wakeTime)] : [])]; });
+      f.svg.append(...delen.map((e) => e[0]));
+      [0, 1].forEach((k) => { const p = l.flatMap((r, i) => (r.gewoon ? [[xs[i] - vakje * 0.5, y(r.gewoon[k])], [xs[i] + vakje * 0.5, y(r.gewoon[k])]] : [])); if (p.length) f.svg.append(s('path', {class: 'streep', d: recht(p)})); });
+      f.svg.append(...delen.flatMap((e) => e.slice(1)));
       onder(f, xs, l.map((r) => kort(r.date))); wijs(el, f, xs, delen, (i) => [weekday(l[i].date), l[i].bedtime + ' tot ' + l[i].wakeTime]);
     });
   });

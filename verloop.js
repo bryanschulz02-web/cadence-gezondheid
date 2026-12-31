@@ -3,6 +3,7 @@
   const JAAR = 2 * 183 + 1, plus = (d, n) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
   dash.loader('jaar', {description: 'Metingen van een jaar, voor het verloop.', fn: ({answer}) => ({rows: dash.lader('halfjaar', answer)})});
   dash.loader('jaartrainingen', {description: 'Trainingen van een jaar, voor het verloop.', fn: ({answer}) => ({rows: dash.lader('trainingen', answer)})});
+  dash.loader('vet', {description: 'Vetpercentage van een half jaar, van je weegschaal of met de hand ingevuld.', fn: ({answer}) => ({rows: [...new Map(((answer.series || []).find((r) => r.type === 'BODY_FAT')?.values || []).filter((r) => r.value > 2 && r.value < 70).map((r) => [r.date, {date: r.date, v: r.value}])).values()].sort((a, b) => (a.date < b.date ? -1 : 1))})});
   /* ---------- schalen ---------- */
   const min = (v) => { const m = Math.round(v); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
   const SCHAAL = {
@@ -22,7 +23,8 @@
     const l = [], eind = days()[chosen()], t = rows('trainingenTot').filter(isKracht), uniek = [];
     [...t].sort((a, b) => b.movingMinutes - a.movingMinutes).forEach((r) => { if (r.movingMinutes > 0 && !uniek.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) uniek.push(r); });
     const per = (dagen) => (uniek.filter((r) => (Date.parse(eind) - Date.parse(r.date)) / DAY < dagen).reduce((a, r) => a + r.movingMinutes, 0) * 7) / dagen, vet = persoon.atleet()?.vet;
-    l.push({metric: 'KRACHT', naam: 'Krachttraining', halfjaar: uniek.length ? per(182) : null, maand: uniek.length ? per(28) : null, buiten: true}); if (vet) l.push({metric: 'VETVRIJ', naam: 'Vetvrije massa', halfjaar: 100 - vet, maand: null, buiten: true}); return l;
+    l.push({metric: 'KRACHT', naam: 'Krachttraining', halfjaar: uniek.length ? per(182) : null, maand: uniek.length ? per(28) : null, buiten: true}); const m = rows('vet'), gemVet = (dagen) => { const q = m.filter((r) => { const g = (Date.parse(eind) - Date.parse(r.date)) / DAY; return g >= 0 && g < dagen; }); return q.length ? 100 - q.reduce((a, r) => a + r.v, 0) / q.length : null; };
+    const half = gemVet(183) ?? (vet ? 100 - vet : null); if (half != null) l.push({metric: 'VETVRIJ', naam: 'Vetvrije massa', halfjaar: half, maand: gemVet(28), buiten: true}); return l;
   };
   const balk = (r, maand) => {
     const [a, b, tekst, eenheid] = SCHAAL[r.metric], op = (v) => Math.max(0, Math.min(100, (100 * (v - a)) / (b - a))), wijzer = (cls, v) => { const i = h('i', cls); i.style.left = op(v) + '%'; return i; };
@@ -99,4 +101,39 @@
     });
   });
   window.verloop = verloop; // voor de proef
+
+  /* ---------- vetvrije massa en vet per maand ---------- */
+  // Hoogstens zes kalendermaanden; een maand telt vanaf drie metingen
+  const vetmaanden = () => {
+    const alle = rows('vet'), eind = days()[days().length - 1]; if (!alle.length || !eind) return {l: [], m: []};
+    const [jr, mn] = eind.split('-').map(Number), van = new Date(Date.UTC(jr, mn - 6, 1)).toISOString().slice(0, 10), l = alle.filter((r) => r.date >= van && r.date <= eind), per = new Map();
+    l.forEach((r) => { const k = r.date.slice(0, 7); per.set(k, [...(per.get(k) || []), r]); });
+    return {l, m: [...per.values()].filter((q) => q.length >= 3).map((q) => ({van: q[0].date, tot: q[q.length - 1].date, v: q.reduce((a, r) => a + r.v, 0) / q.length}))};
+  };
+  // Staat buiten de kaart, want een verborgen kaart tekent zichzelf niet
+  dash.onData(() => {
+    const el = document.getElementById('vetverloop'); if (!el) return; if (current === 'leeftijd' && persoon.leeftijd() >= 18) dash.eens('vet');
+    const st = dash.data('vet').status, uit = persoon.leeftijd() < 18 || !(vetmaanden().l.length || (persoon.atleet()?.vet && st === 'error')); if (el.hidden !== uit) el.hidden = uit;
+  });
+  const pct = (v) => F.d1.format(v) + '%';
+  dash.draw('vetlijn', (el) => {
+    const {l, m} = vetmaanden(); if (dash.data('vet').status === 'error') { el.replaceChildren(h('p', 'muted', 'Je vetpercentage kon niet laden.')); return; }
+    if (!m.length) { el.replaceChildren(h('p', 'muted', 'Nog te weinig metingen. Vanaf drie metingen in een maand staat hier een lijn.')); return; }
+    el.replaceChildren(); const as = (g) => g + '%', guides = [100, 75, 50, 25, 0], laatste = m[m.length - 1], f = frame(el, 'Per maand: ' + m.map((r) => `${when(r.van, {month: 'long'})} ${pct(100 - r.v)} vetvrij en ${pct(r.v)} vet`).join(', '), guides, as);
+    const a = Date.parse(l[0].date), b = Math.max(Date.parse(l[l.length - 1].date), a + 14 * DAY), x = (d) => f.left + 4 + ((Date.parse(d) - a) / (b - a)) * (f.right - f.left - 8), y = (v) => f.bottom - (v / 100) * (f.bottom - f.top);
+    guides.forEach((g) => f.svg.append(s('path', {class: 'grid', d: `M${f.left} ${y(g)}H${f.right}`}), s('text', {class: 'axis', x: 0, y: y(g) + 3.5}, as(g))));
+    // Van achter naar voor: past een getal niet naast het volgende, dan vervalt het oudere
+    const plekken = []; let grens = Infinity; [...m].reverse().forEach((r, i) => { const x1 = x(r.van), x2 = Math.max(x(r.tot), x1 + 6), eind = !i && x2 - x1 < 34, tx = eind ? x2 : x1, begin = eind ? tx - 34 : tx; const past = begin >= f.left - 2 && (eind ? tx : tx + 34) <= grens; if (past) grens = begin; plekken.push({r, x1, x2, tx, eind, past}); });
+    [[(v) => 100 - v, 'var(--light)'], [(v) => v, 'var(--oranje)']].forEach(([om, kleur_]) => {
+      f.svg.append(s('path', {class: 'lijn vaag', d: pad(l.map((r) => [x(r.date), y(om(r.v))])), style: `stroke: ${kleur_}`}));
+      plekken.forEach(({r, x1, x2, tx, eind, past}) => { f.svg.append(s('path', {class: 'maandstreep', d: `M${x1} ${y(om(r.v))}H${x2}`, style: `stroke: ${kleur_}`})); if (past) f.svg.append(s('text', {class: 'value klein omlijnd', x: tx, y: y(om(r.v)) - 8, 'text-anchor': eind ? 'end' : 'start', style: `fill: ${kleur_}`}, pct(om(r.v)))); });
+      const e = l[l.length - 1]; f.svg.append(s('circle', {class: 'punt', cx: x(e.date), cy: y(om(e.v)), r: 3.6, style: `stroke: ${kleur_}`}));
+    });
+    plekken.forEach(({r, tx, eind, past}) => { if (past) f.svg.append(s('text', {class: r === laatste ? 'now' : '', x: tx, y: f.H - 6, 'text-anchor': eind ? 'end' : 'start'}, when(r.van, {month: 'short'}))); });
+    probe(el, f, l.map((r) => x(r.date)), (i) => [when(l[i].date), `${pct(100 - l[i].v)} vetvrij, ${pct(l[i].v)} vet`]);
+  });
+  dash.draw('vetzin', (el) => {
+    const {m} = vetmaanden(); if (m.length < 2) { el.textContent = ''; return; } const a = m[0], b = m[m.length - 1], d = Math.round(10 * (b.v - a.v)) / 10, naam = (r) => when(r.van, {month: 'long'});
+    el.textContent = Math.abs(d) < 0.5 ? `Je vetpercentage bleef sinds ${naam(a)} ongeveer gelijk.` : `Je vetpercentage ${d < 0 ? 'daalde' : 'steeg'} van ${pct(a.v)} in ${naam(a)} naar ${pct(b.v)} in ${naam(b)}.`;
+  });
 })();
