@@ -480,3 +480,6 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .daglijn > p { margin: 10px 0 0; } #dash-root .dagsleutel { display: flex; justify-content: center; gap: 16px; margin: 20px 0 0; } #dash-root .dagsleutel span { display: inline-flex; align-items: center; gap: 6px; } #dash-root .dagsleutel i { width: 9px; height: 9px; border-radius: 2px; }
 #dash-root .momentrij { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); } #dash-root .momentrij:first-child { margin-top: 12px; } #dash-root .momentrij > span:first-child { display: grid; } #dash-root .momentrij .number small { margin-left: 6px; }
 @media screen and (min-width: 1100px) { #dash-root .stack:has(> #nachtlijnen:not([hidden])) > #totrust { order: 2; } #dash-root .detail .stack:has(> #nachtlijnen:not([hidden])):has(> #totrust:not([hidden])) > #slaapritme { grid-column: span 2; } }
+#dash-root .oefening { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
+#dash-root .oefening + .muted { margin-top: 12px; }
+#dash-root .muted + .oefening { margin-top: 12px; }

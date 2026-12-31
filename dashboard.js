@@ -30,6 +30,7 @@ const number = (text, unit) => h('span', 'number', text, unit && unit !== '%' ? 
 const M = {
   EFFICIENTIE: {naam: 'Efficiëntie', eenheid: '%', fmt: 'd0', icon: 'meter'},
   INSPANNING: {naam: 'Belasting', eenheid: '', fmt: 'd1', icon: 'staven'},
+  VOLUME: {naam: 'Krachtvolume', eenheid: 'kg', fmt: 'd0', icon: 'staven'},
   INBED: {naam: 'Tijd in bed', eenheid: 'uur', fmt: 'uur', icon: 'klok'},
   TEKORT: {naam: 'Slaaptekort', eenheid: 'uur', fmt: 'uur', icon: 'maan'},
   HR_NACHT: {naam: 'Nachthartslag', eenheid: 'bpm', fmt: 'd0', icon: 'hart'},

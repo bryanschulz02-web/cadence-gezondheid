@@ -1,11 +1,12 @@
 // Extra, alleen voor wie een eigen Garmin-koppeling heeft: hartslag en HRV door de nacht. Zonder koppeling blijft dit onzichtbaar.
 (() => {
   const BASIS = (k) => k.adres, $ = (id) => document.getElementById(id), bak = new Map();
-  const FOUT = {toegang: 'De toegangscode in de app is anders dan die in Cloudflare.', instellen: 'In Cloudflare ontbreekt nog een sleutel: GARMIN_SLEUTEL of TOEGANG.', sleutel: 'Garmin weigert je sleutel. Misschien is hij verlopen of gewist.', oud: 'Het programma in Cloudflare is nog een oude versie. Zet de nieuwste code uit GitHub erin.', druk: 'Garmin is even te druk. Probeer het over een paar minuten opnieuw.', garmin: 'Garmin antwoordt niet goed. Probeer het later opnieuw.', net: 'Je koppeling is niet bereikbaar. Klopt het adres, en heb je internet?'};
+  const FOUT = {toegang: 'De toegangscode in de app is anders dan die in Cloudflare.', instellen: 'In Cloudflare ontbreekt nog een sleutel: GARMIN_SLEUTEL of TOEGANG.', sleutel: 'Garmin weigert je sleutel. Misschien is hij verlopen of gewist.', oud: 'Het programma in Cloudflare is nog een oude versie. Zet de nieuwste code uit GitHub erin.', druk: 'Garmin is even te druk. Probeer het over een paar minuten opnieuw.', garmin: 'Garmin antwoordt niet goed. Probeer het later opnieuw.', opslag: 'In Cloudflare ontbreekt nog de opslag met de naam KRACHT.', net: 'Je koppeling is niet bereikbaar. Klopt het adres, en heb je internet?'};
   const instelling = () => { const k = dash.bewaard('koppeling'); return k?.adres && k.code ? k : null; };
   const vraag = async (k, datum, wat = 'nacht') => {
     let r, a; try { r = await fetch(`${BASIS(k)}/${wat}?datum=${datum}`, {headers: {Authorization: 'Bearer ' + k.code}, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(40000)}); a = await r.json(); } catch { throw new Error('net'); }
     if (!r.ok) throw new Error(FOUT[a?.fout] ? a.fout : a?.fout === 'onbekend' && wat !== 'nacht' ? 'oud' : 'garmin');
+    if (wat === 'kracht') { if (!Array.isArray(a.trainingen)) throw new Error('garmin'); return a; }
     if (wat === 'nachten') { if (!Array.isArray(a.nachten)) throw new Error('garmin'); return a; }
     if (wat === 'dag') { if (!a.leeg && !['hart', 'batterij', 'momenten'].every((d) => Array.isArray(a[d]))) throw new Error('garmin'); return a; }
     if (!a.leeg && !['hart', 'hrv', 'batterij'].every((d) => Array.isArray(a[d]))) throw new Error('garmin'); return a;
@@ -20,7 +21,7 @@
   };
   window.koppeling = {
     instelling, vraag, FOUT,
-    toon() { const k = instelling(); weg = false; $('k-adres').value = k?.adres || ''; $('k-code').value = ''; $('k-code').type = 'password'; $('k-code').placeholder = k ? 'Opgeslagen, leeg laten om te houden' : 'Maak een code, of plak die van je andere toestel'; $('k-stand').textContent = k ? 'Er is een koppeling ingesteld.' : ''; $('k-weg').hidden = !k; $('k-deel').open = !!k; },
+    toon() { const k = instelling(); weg = false; $('k-adres').value = k?.adres || ''; $('k-code').value = ''; $('k-code').type = 'password'; $('k-code').placeholder = k ? 'Opgeslagen, leeg laten om te houden' : 'Maak een code, of plak die van je andere toestel'; $('k-stand').textContent = k ? 'Er is een koppeling ingesteld.' : ''; $('k-weg').hidden = !k; $('k-cadence').hidden = !k; $('k-deel').open = !!k; },
     // Geeft de nieuwe instelling, of null als er geen koppeling is
     lees() {
       const oud = instelling(), adres = $('k-adres').value.trim().replace(/\/+$/, '').toLowerCase(), code = $('k-code').value.trim() || (weg ? '' : oud?.code || ''); if (!adres && (weg || !$('k-code').value.trim())) return null;
@@ -29,7 +30,7 @@
       return {adres, code};
     },
     async bewaar(k) {
-      const oud = instelling(); if (JSON.stringify(k) === JSON.stringify(oud)) return; bak.clear(); dash.bewaar('nachten', null); dash.bewaar('dagen', null); dash.bewaar('dagruw', null); dash.bewaar('garminnachten', null); window.dagleeg?.(); dash.bewaar('koppeling', k); if (!k) return;
+      const oud = instelling(); if (JSON.stringify(k) === JSON.stringify(oud)) return; bak.clear(); dash.bewaar('nachten', null); dash.bewaar('dagen', null); dash.bewaar('dagruw', null); dash.bewaar('garminnachten', null); window.dagleeg?.(); dash.bewaar('kracht', null); window.krachtleeg?.(); dash.bewaar('koppeling', k); if (!k) return;
       try { await vraag(k, dagVan(0)); } catch (e) { throw new Error('Opgeslagen, maar de Garmin-koppeling werkt nog niet. ' + FOUT[e.message]); }
     },
   };

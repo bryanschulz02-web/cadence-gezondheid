@@ -23,4 +23,12 @@ Garmin geeft je eigen gegevens door met een persoonlijke sleutel. Die mag niet i
 3. Open in de app Instellingen, Eigen Garmin-koppeling. Maak een toegangscode en zet die bij je Worker als geheim met de naam `TOEGANG`.
 4. Vul in de app het adres van je Worker in en druk op Opslaan. Gebruik op je andere toestellen dezelfde code.
 
-Het programma leest alleen, en bewaart je metingen niet.
+Uit Garmin leest het programma alleen, en die metingen bewaart het niet.
+
+### Krachttraining uit Cadence (mag je overslaan)
+
+Log je krachttraining in Cadence, dan kan je volume meetellen in je belasting. Je trainingen staan dan in je eigen Cloudflare.
+
+1. Maak in Cloudflare bij Storage & Databases een KV-opslag, bijvoorbeeld met de naam `kracht`.
+2. Koppel die bij je Worker (Bindings, KV namespace) met de naam `KRACHT`.
+3. Druk in de app bij Instellingen, Eigen Garmin-koppeling op Koppel met Cadence. Plak de code in Cadence bij Info, Gezondheidsapp. Die code geeft toegang tot je koppeling, dus deel hem met niemand.

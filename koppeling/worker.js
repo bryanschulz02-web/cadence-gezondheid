@@ -1,4 +1,4 @@
-// Geeft één nacht of één dag uit Garmin door aan de app Cadence Gezondheid. Alleen lezen, bewaart en logt niets.
+// Geeft één nacht of één dag uit Garmin door aan de app Cadence Gezondheid. Uit Garmin alleen lezen. Bewaart alleen krachttrainingen uit Cadence, als je opslag met de naam KRACHT koppelt.
 // Geheimen in Cloudflare (Settings, Variables and Secrets): GARMIN_SLEUTEL en TOEGANG (code uit de app, minstens 32 tekens).
 const GARMIN = 'https://personal.connectapi.garmin.com';
 const APP = 'https://bryanschulz02-web.github.io';
@@ -79,19 +79,35 @@ const nachten = async (sleutel, datum) => {
   return {van, tot: datum, nachten: (Array.isArray(l) ? l : []).filter((n) => /^\d{4}-\d\d-\d\d$/.test(n?.calendarDate) && n.sleepTimeSeconds > 0).map((n) => ({datum: n.calendarDate, adem: [n.averageRespirationValue, n.lowestRespirationValue, n.highestRespirationValue].map(getal), stress: getal(n.avgSleepStress), nodig: [n.sleepNeed?.baseline, n.sleepNeed?.actual].map(getal)}))};
 };
 
+// Krachttrainingen uit Cadence, per maand bewaard. Cadence stuurt altijd de hele maand, dus opnieuw sturen kan geen kwaad
+const maanden = (datum) => Array.from({length: 7}, (_, i) => { const d = new Date(datum.slice(0, 7) + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - i); return d.toISOString().slice(0, 7); });
+const kracht = async (opslag, datum) => ({trainingen: (await Promise.all(maanden(datum).map((m) => opslag.get('kracht:' + m, 'json')))).flatMap((l) => l || []).sort((a, b) => (a.d < b.d ? -1 : 1))});
+const tussen = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
+const bewaar = async (opslag, vraag, maand) => {
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(maand)) throw new Fout('datum', 400);
+  const t = await vraag.text(); if (t.length > 2e5) throw new Fout('vorm', 413); let l; try { l = JSON.parse(t).trainingen; } catch { throw new Fout('vorm', 400); }
+  const goed = Array.isArray(l) && l.length <= 31 && new Set(l.map((q) => q?.d)).size === l.length && l.every((q) => typeof q?.d === 'string' && /^\d{4}-\d\d-\d\d$/.test(q.d) && q.d.startsWith(maand) && (q.min == null || tussen(q.min, 0, 1440)) && Array.isArray(q.oef) && q.oef.length <= 60 && q.oef.every((o) => typeof o?.n === 'string' && o.n.length <= 120 && Array.isArray(o.s) && o.s.length <= 40 && o.s.every((s) => Array.isArray(s) && s.length === 2 && tussen(s[0], 0, 2000) && tussen(s[1], 1, 1000))));
+  if (!goed) throw new Fout('vorm', 400);
+  await opslag.put('kracht:' + maand, JSON.stringify(l.map((q) => ({d: q.d, min: q.min ?? null, oef: q.oef.map((o) => ({n: o.n, s: o.s}))})))); return {goed: true, aantal: l.length};
+};
+
 const WAT = {__proto__: null, '/nacht': nacht, '/dag': dag, '/nachten': nachten};
 export default {
   async fetch(vraag, env) {
     const url = new URL(vraag.url);
-    if (vraag.method === 'OPTIONS') return new Response(null, {status: 204, headers: {...kop, 'Access-Control-Allow-Methods': 'GET', 'Access-Control-Allow-Headers': 'Authorization', 'Access-Control-Max-Age': '86400'}});
-    if (vraag.method !== 'GET' || !WAT[url.pathname]) return antwoord({fout: 'onbekend'}, 404);
+    if (vraag.method === 'OPTIONS') return new Response(null, {status: 204, headers: {...kop, 'Access-Control-Allow-Methods': 'GET, PUT', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400'}});
+    const spier = url.pathname === '/kracht', put = spier && vraag.method === 'PUT';
+    if (!put && (vraag.method !== 'GET' || !(spier || WAT[url.pathname]))) return antwoord({fout: 'onbekend'}, 404);
     try {
       if (typeof env.TOEGANG !== 'string' || env.TOEGANG.trim().length < 32) throw new Fout('instellen', 503);
       const code = (vraag.headers.get('Authorization') || '').replace(/^Bearer /, '');
       if (!(await gelijk(code, env.TOEGANG.trim()))) throw new Fout('toegang', 401);
-      if (!env.GARMIN_SLEUTEL?.trim()) throw new Fout('instellen', 503);
+      if (spier && !env.KRACHT) throw new Fout('opslag', 503);
+      if (put) return antwoord(await bewaar(env.KRACHT, vraag, url.searchParams.get('maand') || ''));
+      if (!spier && !env.GARMIN_SLEUTEL?.trim()) throw new Fout('instellen', 503);
       const datum = url.searchParams.get('datum') || '', t = /^\d{4}-\d\d-\d\d$/.test(datum) ? Date.parse(datum) : NaN;
       if (!(t <= Date.now() + 864e5 && t > Date.now() - 400 * 864e5) || new Date(t).toISOString().slice(0, 10) !== datum) throw new Fout('datum', 400);
+      if (spier) return antwoord(await kracht(env.KRACHT, datum));
       return antwoord(await WAT[url.pathname](env.GARMIN_SLEUTEL.trim(), datum));
     } catch (e) { return e instanceof Fout ? antwoord({fout: e.message}, e.status) : antwoord({fout: 'intern'}, 500); }
   },

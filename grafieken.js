@@ -7,7 +7,7 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
     herstel: {soort: 'staaf', goed: 1, kleur: (v) => band(v), top: 100}, SLEEP_DURATION: {soort: 'staaf', goed: 1, kleur: () => SLAAP, get doel() { return persoon.slaapMin(); }, get doeltekst() { return persoon.slaapMin() + ' uur'; }}, SLEEP_SCORE: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100}, REGELMAAT: {soort: 'staaf', goed: 1, kleur: () => SLAAP, top: 100},
     rem: {soort: 'stapel', goed: 1}, diep: {soort: 'stapel', goed: 1}, EFFICIENTIE: {soort: 'lijn', goed: 1, grens: [90, 'Goed vanaf 90%']},
     GEHAALD: {soort: 'behoefte', goed: 1}, DAILY_STEPS: {soort: 'staaf', goed: 1, kleur: () => STAAF, get doel() { return persoon.stapDoel(); }, get doeltekst() { return F.d0.format(persoon.stapDoel()); }}, INSPANNING: {soort: 'staaf', goed: 0, kleur: () => STAAF, top: 21}, TRAINING: {soort: 'week', goed: 1, get doel() { return persoon.trainDoel(); }, get doeltekst() { return persoon.trainDoel() + ' min'; }},
-    INBED: {soort: 'staaf', goed: 0, kleur: () => SLAAP}, TEKORT: {soort: 'staaf', goed: -1, kleur: () => 'var(--awake)'}, HR_NACHT: {soort: 'lijn', goed: -1}, HR_EERSTE: {soort: 'lijn', goed: -1}, SLAAPSTRESS: {soort: 'lijn', goed: -1}, DAILY_CALORIES: {soort: 'staaf', goed: 0, kleur: () => STAAF}, HR_AVG_DAILY: {soort: 'lijn', goed: 0},
+    VOLUME: {soort: 'staaf', goed: 0, kleur: () => STAAF}, INBED: {soort: 'staaf', goed: 0, kleur: () => SLAAP}, TEKORT: {soort: 'staaf', goed: -1, kleur: () => 'var(--awake)'}, HR_NACHT: {soort: 'lijn', goed: -1}, HR_EERSTE: {soort: 'lijn', goed: -1}, SLAAPSTRESS: {soort: 'lijn', goed: -1}, DAILY_CALORIES: {soort: 'staaf', goed: 0, kleur: () => STAAF}, HR_AVG_DAILY: {soort: 'lijn', goed: 0},
     fitness: {soort: 'twee', goed: 1}, fatigue: {soort: 'twee', goed: 0}, form: {soort: 'lijn', goed: 0, vast: [-20, 25], bandnaam: 'In balans'}, VO2MAX: {soort: 'trap', goed: 1},
   };
   const gem = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : null), DAG = 864e5;
@@ -120,7 +120,7 @@ const blik = {n: 0}; // hoeveel periodes je terugkijkt op het trendscherm
   /* ---------- trendscherm ---------- */
   dash.draw('trendlijn', (el) => teken(el, trendKey(), period(), blik.n));
   dash.draw('trendnaam', (el) => { el.textContent = M[trendKey()].naam; });
-  dash.draw('trendsoort', (el) => { const k = trendKey(); el.textContent = k === 'TRAINING' ? (period() === 7 ? 'Totaal van de week' : 'Gemiddeld per week') : 'Gemiddeld per dag'; });
+  dash.draw('trendsoort', (el) => { const k = trendKey(); el.textContent = k === 'TRAINING' ? (period() === 7 ? 'Totaal van de week' : 'Gemiddeld per week') : k === 'VOLUME' ? 'Gemiddeld per training' : 'Gemiddeld per dag'; });
   dash.draw('trendwaarde', (el) => { const k = trendKey(), c = cijfers(k, period(), blik.n), m = M[k]; el.replaceChildren(c.gem == null ? '—' : opmaak(k, c.gem), ...(c.gem != null && m.eenheid ? [m.eenheid === '%' ? '' : ' ', h('small', '', m.eenheid)] : [])); });
   dash.draw('trendverschil', (el) => {
     const k = trendKey(), p = period(), c = cijfers(k, p, blik.n), d = c.voor ? Math.round((100 * (c.gem - c.voor)) / Math.abs(c.voor)) : null; el.className = 'verschil'; if (d == null || k === 'form') { el.textContent = ''; return; }

@@ -188,11 +188,11 @@ dash.calc('normaal', {
 const inspanning = (load, stappen) => Math.min(21, Math.round((210 * Math.log(1 + ((load || 0) + (1.5 * (stappen || 0)) / 1000) / 8)) / Math.log(51)) / 10);
 // Bij krachttraining blijft de hartslag laag. Daarom telt de duur (tot 90 minuten) keer hoe zwaar het voelde (1 tot 10, zonder antwoord 4), als dat hoger uitkomt
 const isKracht = (r) => r.sport === 'STRENGTH' || r.sport === 'WEIGHT_TRAINING';
-const telLoad = (r) => (isKracht(r) ? Math.max(r.load || 0, 0.24 * Math.min(90, r.movingMinutes || 0) * (r.rpe || 4)) : r.load);
+const telLoad = (r) => (isKracht(r) ? Math.max(r.load || 0, window.krachtlast?.(r) ?? 0.24 * Math.min(90, r.movingMinutes || 0) * (r.rpe || 4)) : r.load);
 const krachtErbij = (dag) => {
   const d = dash.data('trainingen'), l = [];
   if (d.status === 'ok') for (const r of d.data) if (r.date === dag && isKracht(r) && !l.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) l.push(r);
-  return l.reduce((t, r) => t + telLoad(r) - (r.load || 0), 0);
+  return l.reduce((t, r) => t + telLoad(r) - (r.load || 0), window.krachtlos?.(dag) || 0);
 };
 // Kan OpenAthlete een training van die dag niet meetellen, of zijn er geen stappen en geen trainingen, dan is de dag niet bekend
 const belastingVan = (dag, load, stappen) => {
@@ -558,7 +558,7 @@ dash.calc('dagreeks', {
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
         rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
         INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? belastingVan(r.date, l.load, r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null,
-        INBED: inbed(r.date) ?? (wakker == null || !r.SLEEP_DURATION ? null : r.SLEEP_DURATION + wakker), HR_NACHT: r.hrAvg ?? null, SLAAPSTRESS: window.garminnacht?.(r.date)?.s == null ? null : 0.03 * garminnacht(r.date).s, HR_EERSTE: r.hrFirstHourAvg ?? null, DAILY_CALORIES: slaap.get(r.date)?.DAILY_CALORIES ?? null, HR_AVG_DAILY: slaap.get(r.date)?.HR_AVG_DAILY ?? null};
+        INBED: inbed(r.date) ?? (wakker == null || !r.SLEEP_DURATION ? null : r.SLEEP_DURATION + wakker), HR_NACHT: r.hrAvg ?? null, SLAAPSTRESS: window.garminnacht?.(r.date)?.s == null ? null : 0.03 * garminnacht(r.date).s, HR_EERSTE: r.hrFirstHourAvg ?? null, VOLUME: window.krachtvolume?.(r.date) ?? null, DAILY_CALORIES: slaap.get(r.date)?.DAILY_CALORIES ?? null, HR_AVG_DAILY: slaap.get(r.date)?.HR_AVG_DAILY ?? null};
     });
     const basis = persoon.slaapBasis();
     dagen.forEach((r, i) => {
