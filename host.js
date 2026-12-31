@@ -1,8 +1,10 @@
 // Motor van de app: haalt gegevens op bij OpenAthlete, bewaart ze op dit toestel en voedt de schermen.
 (() => {
   const API = 'https://api.openathlete.org/mcp', KEY = 'cadence-gezondheid:';
+  const VAST = new Set(['nachten', 'kracht', 'koppeling']), ontleed = new Map();
   const store = {
-    get(k) { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch { return null; } },
+    // Grote of vaak gevraagde stukken niet telkens opnieuw ontleden; alleen lezen, nooit aanpassen
+    get(k) { try { const t = localStorage.getItem(KEY + k); if (!VAST.has(k)) return JSON.parse(t); let v = ontleed.get(k); if (!v || v[0] !== t) ontleed.set(k, v = [t, JSON.parse(t)]); return v[1]; } catch { return null; } },
     set(k, v) { try { v == null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } },
   };
   const $ = (id) => document.getElementById(id);
@@ -87,11 +89,16 @@
     try { return (cache[id] = compute(id)); } catch (e) { console.warn(id, e.message); return (cache[id] = {status: 'error', data: null}); }
   };
   const run = (n) => document.querySelectorAll(`[data-draw="${n}"]`).forEach((el) => { if (!el.closest('[hidden]')) try { D[n](el); } catch (e) { console.error('tekenen ' + n, e); } });
-  const paint = () => { queued = false; if (!ready) return; window.tekenbeurten = (window.tekenbeurten || 0) + 1; F.forEach((f) => f()); Object.keys(D).forEach(run); notice(); };
+  // Alle grafieken eerst opmeten en dan pas tekenen, zodat de browser de indeling maar één keer hoeft uit te rekenen
+  const meet = () => { const m = new Map(); document.querySelectorAll('#app > .page:not([hidden]) .plot').forEach((el) => { if (el.firstElementChild?.matches('svg.chart') && el.clientWidth) m.set(el, [el.clientWidth, el.clientHeight]); }); return m; };
+  const paint = () => { queued = false; if (!ready) return; window.tekenbeurten = (window.tekenbeurten || 0) + 1; F.forEach((f) => f()); window.dash.maten = meet(); try { Object.keys(D).forEach(run); } finally { window.dash.maten = null; } notice(); };
+  // Kiezen wat je bekijkt verandert de cijfers zelf niet: dan alleen de trendcijfers opnieuw. Een andere dag laat de opgehaalde gegevens staan
+  const KIJK = ['metric', 'periode', 'training', 'gewoonte', 'blik', 'verslag'];
+  const vergeet = (p) => { const k = Object.keys(p); if (!k.length || k.some((q) => q !== 'dag' && !KIJK.includes(q))) cache = {}; else if (k.includes('dag')) cache = Object.fromEntries(Object.entries(cache).filter(([id]) => L[id])); else delete cache.trendcijfers; };
   const update = () => { cache = {}; if (!queued) { queued = true; setTimeout(paint, 0); } };
   window.dash = {
     loader: (id, o) => { L[id] = o; }, calc: (id, o) => { C[id] = o; }, data, refresh, params: () => P,
-    setParams(p) { Object.assign(P, p); cache = {}; paint(); }, onData(f) { F.push(f); if (ready) f(); },
+    setParams(p) { Object.assign(P, p); vergeet(p); paint(); }, onData(f) { F.push(f); if (ready) f(); },
     draw(n, f) { if (f) D[n] = f; if (ready) run(n); },
     haal: (naam, wat) => (naam.startsWith('get_') ? tool(naam, wat) : Promise.reject(new Error('alleen lezen'))), profiel: () => store.get('profiel') || {}, bewaard: store.get, bewaar: store.set,
     ruw: (id) => (id === 'bedtijden' ? localStorage.getItem(KEY + id) : raw[id]), // verandert alleen als er echt iets nieuws is

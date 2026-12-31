@@ -48,7 +48,7 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
   #dash-root .app .tabs a:nth-child(1) { grid-column: 1; }
   #dash-root .app .tabs a:nth-child(2) { grid-column: 2; }
   #dash-root .app .tabs a:nth-child(3) { grid-column: 3; }
-  #dash-root .app .tabs a:nth-child(4) { grid-column: 4; margin-left: 0; font-size: 0; gap: 0; }
+  #dash-root .app .tabs a:nth-child(4) { grid-column: 4; margin-left: 0; font-size: 0; line-height: 0; gap: 0; }
   #dash-root .app .tabs a:nth-child(4) .icon { width: 26px; height: 26px; }
   #dash-root .app .tabs::before { margin-right: 10px; }
 }
@@ -483,3 +483,19 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
 #dash-root .oefening { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); }
 #dash-root .oefening + .muted { margin-top: 12px; }
 #dash-root .muted + .oefening { margin-top: 12px; }
+/* Bladeren op de trendgrafiek, en het greepje op het instellingenblad */
+#dash-root .card.veegt { position: relative; overflow: hidden; } #dash-root .card > .vorig { position: absolute; } #dash-root .card.veegt .tip { visibility: hidden; }
+@media screen and (max-width: 759px) {
+  #dash-root .plot.tall { touch-action: pan-y; }
+  #dash-root .instel:has(#v-terug:not([hidden])) h1::before { content: ""; position: absolute; top: calc(env(safe-area-inset-top) + 5px); left: calc(50% - 18px); width: 36px; height: 5px; border-radius: 3px; background: var(--track); }
+}
+/* Weekdoelen, overzicht en records */
+#dash-root .onderregel { display: block; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+#dash-root .goal .number.gehaald { color: var(--action); } #dash-root .teller.breed .number { min-width: 64px; }
+#dash-root .segment.twee { grid-template-columns: 1fr 1fr; } #dash-root #verslag .trendkies .segment { flex: none; width: 100%; }
+#dash-root .verslag { display: grid; gap: 14px; margin-top: 4px; } #dash-root .verslag > .card { margin: 0; } #dash-root .verslagzin { margin: 0; font-size: 17px; line-height: 24px; color: var(--text); } #dash-root .verslagzin + .muted { margin: 8px 0 0; }
+#dash-root .verslagkop { margin: 0; padding: 14px 0 6px; } #dash-root .card:not(.list) > .verslagkop { padding: 0 0 14px; }
+#dash-root .verdeling { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; } #dash-root .verdeling i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; }
+#dash-root .rwaarde { display: grid; justify-items: end; gap: 2px; text-align: right; } #dash-root .rwaarde .tverschil { font-size: 12px; } #dash-root .card > .onderaan { margin: 14px 0 0; }
+#dash-root .recordtag { margin-left: 8px; padding: 2px 7px; border-radius: 5px; background: var(--action); color: var(--bg); font-size: 11px; line-height: 15px; font-weight: 700; white-space: nowrap; } #dash-root .recordlijn { display: block; width: 100%; height: auto; margin: 4px 0 8px; }
+#dash-root .vraag > .vol { grid-column: 1 / -1; }

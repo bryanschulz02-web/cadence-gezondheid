@@ -34,8 +34,10 @@
 
   /* ---------- stilstaand beeld van een scherm ---------- */
   const kaal = (n) => { [n, ...n.querySelectorAll('*')].forEach((e) => { ['data-draw', 'data-ring', 'data-goal', 'data-badge', 'data-state', 'data-step', 'data-metric', 'data-period'].forEach((k) => e.removeAttribute(k)); e.classList.remove('druk', 'wacht'); }); return n; };
+  // Kaarten buiten beeld worden lege vakken van dezelfde hoogte: dat scheelt de browser bij elke wissel veel werk
+  const snoei = (van, naar) => { const a = van.querySelectorAll('.card'), b = naar.querySelectorAll('.card'), h = [...a].map((k) => { const r = k.getBoundingClientRect(); return r.height && (r.bottom < -200 || r.top > innerHeight + 200) ? r.height : 0; }); h.forEach((v, i) => { if (!v || a[i].querySelector('canvas') || a[i].matches('[data-ring]')) return; b[i].replaceChildren(); Object.assign(b[i].style, {height: v + 'px', minHeight: '0', boxSizing: 'border-box'}); }); };
   const beeld = (id, scroll, balk = true) => {
-    const p = kaal(pagina(id).cloneNode(true)); p.hidden = false; p.removeAttribute('style'); window.kopieerDoek?.(pagina(id), p);
+    const p = pagina(id).cloneNode(true), echt = pagina(id); if (echt.offsetWidth) snoei(echt, p); kaal(p); p.hidden = false; p.removeAttribute('style'); window.kopieerDoek?.(echt, p);
     const b = el('app' + (TABS.includes(id) ? '' : ' in-detail'), balk && TABS.includes(id) && kaal(app.querySelector('.bar').cloneNode(true)), p);
     if (id === 'home') { const d = p.querySelector('.dials'); d.style.position = 'relative'; d.style.top = Math.max(0, scroll + (balk ? 0 : app.querySelector('.bar').offsetHeight)) + 'px'; if (id === current && ingeklapt()) b.classList.add('ingeklapt'); } // de ringen staan vast, ook in het stilstaande beeld
     b.style.top = -scroll + 'px'; return b;
@@ -123,23 +125,29 @@
   const snelheid = (s, as) => { const l = s.spoor, b = l[l.length - 1], a = l.find((q) => b.t - q.t < 90) || l[0]; return performance.now() - b.t > 80 || b.t === a.t ? 0 : ((b[as] - a[as]) / (b.t - a.t)) * 1000; };
   const laatLos = (e) => { const s = sleep; if (!s) return; sleep = null; if (s.soort) s.eind(e?.type === 'touchcancel'); };
   app.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 1) { laatLos({type: 'touchcancel'}); return; }
+    if (sleep || e.touches.length > 1) laatLos({type: 'touchcancel'}); if (e.touches.length > 1) return; // bleef er een gebaar hangen, dan eerst netjes afmaken
     const t = e.touches[0], rand = t.clientX < 28 && !TABS.includes(current); // vanaf de linkerrand kan het ook over een grafiek
-    if (!telefoon() || (!rand && e.target.closest('.plot, .chips, .segment, .tabs, input, textarea'))) return; sleep = {x: t.clientX, y: t.clientY, spoor: [{x: t.clientX, y: t.clientY, t: performance.now()}]};
+    const kies = e.target.closest('.segment, .tabs'), trend = !rand && current === 'trend' && e.target.closest('.plot.tall');
+    if (!telefoon() || (!rand && !kies && !trend && e.target.closest('.plot, .chips, input, textarea, select'))) return; sleep = {x: t.clientX, y: t.clientY, kies: !rand && kies, trend, spoor: [{x: t.clientX, y: t.clientY, t: performance.now()}]};
+    // Wordt het element onder je vinger tijdens het vegen opnieuw getekend, dan komen de aanrakingen alleen nog bij dat oude element binnen
+    const onder = e.target, volg = (q) => { if (!onder.isConnected) beweeg(q); }, klaar = (q) => { laatLos(q); onder.removeEventListener('touchmove', volg); ['touchend', 'touchcancel'].forEach((k) => onder.removeEventListener(k, klaar)); };
+    onder.addEventListener('touchmove', volg, {passive: false}); ['touchend', 'touchcancel'].forEach((k) => onder.addEventListener(k, klaar));
   }, {passive: true});
-  app.addEventListener('touchmove', (e) => {
+  const beweeg = (e) => {
     const s = sleep; if (!s) return;
     const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
     if (!s.soort) {
+      if (s.trend && performance.now() - s.spoor[0].t > 220) { sleep = null; return; } // vasthouden is aanwijzen, vegen is bladeren
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) { if (scrollY <= 0 && dy > 0 && dy > Math.abs(dx) && TABS.includes(current)) e.preventDefault(); return; }
-      const begin = Math.abs(dx) > Math.abs(dy) * 1.2 ? (!TABS.includes(current) ? dx > 0 && sleepTerug : current === 'home' && sleepDag) : dy > 0 && scrollY <= 0 && TABS.includes(current) && !trekt && sleepVers;
+      const begin = Math.abs(dx) > Math.abs(dy) * 1.2 ? (s.kies ? sleepKies : s.trend ? sleepBlik : !TABS.includes(current) ? dx > 0 && sleepTerug : current === 'home' && sleepDag) : !s.kies && dy > 0 && scrollY <= 0 && TABS.includes(current) && !trekt && sleepVers;
       if (!begin) { sleep = null; return; }
       los(); rondAf(); s.x = t.clientX; s.y = t.clientY; begin(s, dx); s.soort = true;
     }
     if (e.cancelable) e.preventDefault();
     s.spoor.push({x: t.clientX, y: t.clientY, t: performance.now()}); if (s.spoor.length > 12) s.spoor.shift();
     s.volg(t.clientX - s.x, t.clientY - s.y);
-  }, {passive: false});
+  };
+  app.addEventListener('touchmove', beweeg, {passive: false});
   addEventListener('touchend', laatLos); addEventListener('touchcancel', laatLos);
 
   const sleepTerug = (s) => {
@@ -156,6 +164,26 @@
     const oud = dash.params().dag ?? null, d = daglagen(dagbeeld(), stap); let q = 0; naarDag(stap); zet(d.lagen, 0);
     s.volg = (dx) => { q = klem((-stap * dx) / W()); zet(d.lagen, q); };
     s.eind = (af) => { const v = (-stap * snelheid(s, 'x')) / W(), door = !af && q + v * 0.18 > 0.5; speel(d.lagen, q, door ? 1 : 0, {v: klem(v, -6, 6), respons: 0.36, klaar: () => { if (!door) dash.setParams({dag: oud}); d.weg(); }}); };
+  };
+
+  /* ---------- bladeren door periodes op de trendgrafiek ---------- */
+  const sleepBlik = (s, richting) => {
+    const plot = s.trend, kaart = plot.closest('.card'), stap = richting > 0 ? 1 : -1, knop = pagina('trend').querySelector(`[data-blik="${stap}"]`), svg = plot.querySelector('svg.chart'), breed = kaart.clientWidth, op = (x) => ({transform: `translate3d(${x}px,0,0)`});
+    svg?.dispatchEvent(new PointerEvent('pointercancel')); kaart.classList.add('veegt'); const los_ = () => kaart.classList.remove('veegt');
+    if (!svg || !knop || knop.disabled) { let x = 0; const l = [[plot, op]]; s.volg = (dx) => { x = rek(dx, 90); zet(l, x); }; s.eind = () => speel(l, x, 0, {respons: 0.38, klaar: los_}); return; }
+    // De oude grafiek zelf verhuist naar een laag erboven: je vinger ligt erop, dus hij moet blijven bestaan
+    const terug = blik.n, zetBlik = (n) => { blik.n = n; dash.setParams({blik: n}); }, oud = el('vorig'); Object.assign(oud.style, {left: plot.offsetLeft + 'px', top: plot.offsetTop + 'px', width: plot.offsetWidth + 'px', height: plot.offsetHeight + 'px'}); oud.append(svg); kaart.append(oud); zetBlik(terug + stap);
+    const l = [[oud, (q) => op(stap * breed * q)], [plot, (q) => op(-stap * breed * (1 - q))]]; let q = 0; zet(l, 0);
+    s.volg = (dx) => { q = klem((stap * dx) / breed); zet(l, q); };
+    s.eind = (af) => { const v = (stap * snelheid(s, 'x')) / breed, door = !af && q + v * 0.18 > 0.4; speel(l, q, door ? 1 : 0, {v: klem(v, -6, 6), respons: 0.36, klaar: () => { if (!door) zetBlik(terug); oud.remove(); los_(); }}); };
+  };
+  document.addEventListener('pointermove', (e) => { if (sleep?.soort && sleep.trend) e.stopPropagation(); }, true); // tijdens het bladeren niet ook aanwijzen
+
+  /* ---------- keuzebalk en menu: sleep de markering naar een ander vak ---------- */
+  const sleepKies = (s) => {
+    const bak = s.kies, menu = bak === nav, m = menu ? bol : bak.querySelector('.duim'), vakken = [...bak.children].filter((k) => k.matches(menu ? 'a:nth-child(-n+3)' : 'button') && !k.disabled), nu = () => vakken.find((k) => k.matches('[aria-current], [aria-pressed=true]')); let doel = nu();
+    s.volg = (dx) => { const x = s.x + dx, k = vakken.find((q) => { const r = q.getBoundingClientRect(); return x >= r.left && x < r.right; }); if (k && k !== doel) { doel = k; naar(m, k, menu ? 0.78 : 0.82); } };
+    s.volg(0); s.eind = (af) => { if (!af && doel && doel !== nu()) doel.click(); else schuif(); };
   };
 
   /* ---------- meeveren aan de rand: iOS doet het zelf, hier alleen de kleur erachter ---------- */
@@ -252,14 +280,34 @@
   });
 
   /* ---------- instellingen als blad van onderen ---------- */
-  let gestart = false, hoogte = 0;
+  let gestart = false, hoogte = 0, vanaf = null, gewijzigd = false;
+  pagina('instelformulier').addEventListener('input', () => { gewijzigd = true; });
   window.wissel = (aan, doe) => {
     const blad = pagina('instellingen');
     if (!gestart || !telefoon() || blad.hidden === !aan) { gestart = true; doe(); return; }
-    rondAf(); if (aan) hoogte = Math.max(0, scrollY);
+    rondAf(); if (aan) { hoogte = Math.max(0, scrollY); gewijzigd = false; } const begin = vanaf || {p: 1, v: 0}; vanaf = null;
     const onder = beeld(current, hoogte), waas = el('waas'), t = toneel(onder, waas), lagen = [[blad, (p) => ({transform: `translate3d(0,${(1 - p) * 100}%,0)`})], [waas, (p) => ({opacity: klem(p) * 0.5})]];
     blad.classList.add('laag');
     const weg = () => { blad.classList.remove('laag'); t.remove(); };
-    if (aan) { doe(); speel(lagen, 0, 1, {respons: 0.45, klaar: weg}); } else speel(lagen, 1, 0, {respons: 0.4, klaar: () => { doe(); scrollTo(0, hoogte); naVerf(weg); }});
+    if (aan) { doe(); speel(lagen, 0, 1, {respons: 0.45, klaar: weg}); } else speel(lagen, begin.p, 0, {v: begin.v, respons: 0.4, klaar: () => { doe(); scrollTo(0, hoogte); naVerf(weg); }});
   };
+  // Omlaag vegen sluit het blad. Heb je al iets ingevuld, dan veert het terug, zodat je niets kwijtraakt
+  let trek = null; const blad = pagina('instellingen'), dichtKnop = pagina('v-terug');
+  blad.addEventListener('touchstart', (e) => { trek = e.touches.length === 1 && telefoon() && !dichtKnop.hidden && scrollY <= 0 && !e.target.closest('input, select, textarea') ? {x: e.touches[0].clientX, y: e.touches[0].clientY, spoor: [{y: e.touches[0].clientY, t: performance.now()}]} : null; }, {passive: true});
+  blad.addEventListener('touchmove', (e) => {
+    const s = trek; if (!s) return; const t = e.touches[0], dy = t.clientY - s.y;
+    if (!s.lagen) {
+      if (Math.abs(dy) < 8 && Math.abs(t.clientX - s.x) < 8) { if (dy > 0 && e.cancelable) e.preventDefault(); return; }
+      if (dy < 0 || Math.abs(t.clientX - s.x) > dy || scrollY > 0) { trek = null; return; }
+      los(); rondAf(); s.y = t.clientY; const onder = beeld(current, hoogte), waas = el('waas'); s.t = toneel(onder, waas); blad.classList.add('laag'); s.p = 1; s.lagen = [[blad, (p) => ({transform: `translate3d(0,${(1 - p) * 100}%,0)`})], [waas, (p) => ({opacity: klem(p) * 0.5})]];
+    }
+    if (e.cancelable) e.preventDefault(); s.spoor.push({y: t.clientY, t: performance.now()}); if (s.spoor.length > 12) s.spoor.shift();
+    const d = Math.max(0, t.clientY - s.y); s.p = 1 - (gewijzigd ? rek(d, 90) : d) / Math.max(blad.offsetHeight, 1); zet(s.lagen, s.p);
+  }, {passive: false});
+  const laatBlad = (e) => {
+    const s = trek; trek = null; if (!s?.lagen) return; const v = snelheid(s, 'y'), weg = () => { blad.classList.remove('laag'); s.t.remove(); }, ver = (1 - s.p) * blad.offsetHeight;
+    if (e.type !== 'touchcancel' && !gewijzigd && ver + v * 0.18 > innerHeight * 0.3) { vanaf = {p: s.p, v: klem(-v / blad.offsetHeight, -6, 0)}; weg(); s.lagen.forEach(([q]) => { q.style.transform = q.style.opacity = ''; }); dichtKnop.click(); return; }
+    speel(s.lagen, s.p, 1, {respons: 0.38, klaar: weg});
+  };
+  blad.addEventListener('touchend', laatBlad); blad.addEventListener('touchcancel', laatBlad);
 })();

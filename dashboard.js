@@ -3,7 +3,8 @@ const all = (q, el = document) => [...el.querySelectorAll(q)];
 const nf = (d, sign) => new Intl.NumberFormat('nl-NL', {minimumFractionDigits: d, maximumFractionDigits: d, signDisplay: sign ? 'exceptZero' : 'auto'});
 const F = {d0: nf(0), d1: nf(1), s0: nf(0, true), s1: nf(1, true), uur: {format: (v) => { const m = Math.round(v * 60); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }}};
 const DAY = 864e5, utc = (s) => new Date(s + 'T00:00:00Z');
-const when = (s, o = {day: 'numeric', month: 'short'}) => new Intl.DateTimeFormat('nl-NL', {...o, timeZone: 'UTC'}).format(utc(s)).replace('.', '');
+const datums = new Map();
+const when = (s, o = {day: 'numeric', month: 'short'}) => { const k = Object.entries(o).join(); let m = datums.get(k); if (!m) datums.set(k, m = {f: new Intl.DateTimeFormat('nl-NL', {...o, timeZone: 'UTC'}), w: new Map()}); let v = m.w.get(s); if (v == null) m.w.set(s, v = m.f.format(utc(s)).replace('.', '')); return v; };
 const weekday = (s) => when(s, {weekday: 'short'});
 const show = (v, f) => (v == null ? '—' : f === 'date' ? when(v) : F[f] ? F[f].format(v) : String(v));
 const rows = (id) => { const g = dash.data(id); return g.status === 'ok' && Array.isArray(g.data) ? g.data : []; };
@@ -120,7 +121,7 @@ const smooth = (p) => { // zelfde vloeiende lijn als charts.js: nooit voorbij de
 };
 let count = 0;
 const frame = (el, label, guides, text) => {
-  const W = Math.max(200, el.clientWidth), H = Math.max(110, el.clientHeight), left = 42; // vast, zodat elke grafiek op dezelfde lijn begint
+  const vooraf = dash.maten?.get(el), W = Math.max(200, vooraf ? vooraf[0] : el.clientWidth), H = Math.max(110, vooraf ? vooraf[1] : el.clientHeight), left = 42; // vast, zodat elke grafiek op dezelfde lijn begint
   const svg = s('svg', {class: 'chart', role: 'img', 'aria-label': label, viewBox: `0 0 ${W} ${H}`, fill: 'none'});
   el.replaceChildren(svg);
   return {svg, W, H, left, top: 10, bottom: H - 26, right: W};
@@ -273,8 +274,8 @@ dash.draw('trendlijn', (el) => {
 
 /* ---------- schermen ---------- */
 // Detailschermen liggen als een stapel op een tabblad: pad is wat eronder ligt, parent het scherm waar Terug heen gaat
-const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte', 'rapport', 'dag'];
-const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', rapport: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed'};
+const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte', 'rapport', 'dag', 'verslag', 'doelen', 'records'];
+const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', rapport: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed', verslag: 'trends', doelen: 'home', records: 'belasting'};
 let current = 'home', parent = 'home', pad = [];
 const place = {}, scroller = () => document.scrollingElement;
 // In een browser hoort de terugknop bij de schermen; als app op het beginscherm is er geen terugknop
