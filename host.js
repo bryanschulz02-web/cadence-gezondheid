@@ -110,7 +110,7 @@
     $('v-maxnu').textContent = hart ? `Nu ${hart.v}, uit ${hart.bron}.`.replace('uit schatting', 'een schatting') : 'Leeg: dan geldt de waarde uit OpenAthlete, en anders een schatting op je leeftijd.';
     $('v-sleutel').placeholder = has ? 'Opgeslagen, leeg laten om te houden' : 'oa_pat_…';
     const n = store.get('bedtijden'); $('v-stand').textContent = n?.length ? `${n.length} nachten, tot en met ${n[n.length - 1].date}` : 'Nog geen bestand';
-    $('v-stappen').open = !has; $('v-terug').hidden = !(has && p.jaar); $('v-wis').hidden = !has; $('v-fout').textContent = ''; scrollTo(0, 0);
+    $('v-stappen').open = !has; $('v-terug').hidden = !(has && p.jaar); $('v-wis').hidden = !has; $('v-fout').textContent = ''; window.koppeling?.toon(); scrollTo(0, 0);
   };
   const save = async (e) => {
     e.preventDefault();
@@ -125,6 +125,7 @@
       if (!token && !store.get('sleutel')) throw new Error('Vul je leessleutel in.');
       const maand = Number($('v-maand').value), jaar = Number($('v-jaar').value), [nuJ, nuM] = day(0).split('-').map(Number), oud = nuJ - jaar - (nuM < maand ? 1 : 0), keuze = $('v-geslacht').value || null;
       if (oud < 14 || oud > 100) throw new Error('De app werkt voor mensen van 14 tot en met 100 jaar. Controleer je geboortejaar.');
+      const extra = window.koppeling?.lees() ?? null;
       if (token) {
         let list;
         try { list = await call('tools/list', {}, token); } catch (x) { throw new Error(x.code === 'sleutel' ? 'OpenAthlete kent deze sleutel niet. Kopieer hem opnieuw.' : 'Geen verbinding met OpenAthlete. Probeer het straks opnieuw.'); }
@@ -135,7 +136,7 @@
       if (!token && !keuze && persoon.atleet() && !persoon.uitOpenAthlete()) throw new Error('Kies hierboven welke normen voor jou gelden.');
       store.set('profiel', {...(store.get('profiel') || {}), maand, jaar, maxHartslag: max, geslacht: keuze});
       if (nights) store.set('bedtijden', nights);
-      $('v-bestand').value = ''; show(false); refreshAll();
+      $('v-bestand').value = ''; await window.koppeling?.bewaar(extra); show(false); refreshAll();
     } catch (x) { err.textContent = x.message; } finally { go.disabled = false; }
   };
   const wipe = () => {

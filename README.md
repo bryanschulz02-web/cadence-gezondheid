@@ -7,8 +7,20 @@ Web-app voor op het beginscherm van je iPhone of op je pc. Toont slaap, herstel,
 - **Dagboek:** antwoorden staan alleen in de opslag van je browser. Een reservekopie maak je zelf.
 - **Bed- en opstaantijden:** komen uit OpenAthlete zodra die nachten van je horloge heeft. Voor eerdere nachten: kies bij Instellingen een JSON-bestand: `{"rows": [{"date": "JJJJ-MM-DD", "bedtime": "23:30", "wakeTime": "07:30"}]}`.
 - **Gezondheidsrapport:** de app maakt een pdf met je metingen op je eigen toestel. Die gaat nergens heen, behalve als je hem zelf deelt.
+- **Eigen Garmin-koppeling:** een extraatje voor hartslag en HRV door de nacht. De app werkt volledig zonder. Zie onderaan.
 - **Bijwerken:** met internet laadt de app altijd de nieuwste versie. Zonder internet zie je de laatst opgehaalde cijfers.
 - **Hosten:** het zijn losse bestanden zonder bouwstap. Elke hosting met https werkt.
 - **Fonts:** Proxima Nova en DINPro zijn commerciële fonts, hier gebruikt onder de licentie van de eigenaar van deze app. Ze zijn niet vrij te hergebruiken.
 - **Geen medisch hulpmiddel.** Lichaamsleeftijd, tempo en herstel zijn eigen schattingen.
 - **iPhone-app:** `ios/` bevat een kleine app om deze bestanden heen. De actie "IPA bouwen" maakt een IPA zonder handtekening. Die moet je zelf ondertekenen, bijvoorbeeld met Sideloadly of AltStore.
+
+## Eigen Garmin-koppeling
+
+Garmin geeft je eigen gegevens door met een persoonlijke sleutel. Die mag niet in een web-app staan. Daarom bewaart een klein programma bij Cloudflare de sleutel, en vraagt de app daar één nacht tegelijk op. De koppeling is voor je eigen gegevens, niet voor anderen.
+
+1. Maak een gratis account bij Cloudflare en daar een Worker. Plak de code uit `koppeling/worker.js` erin. Host je de app zelf, pas dan `APP` aan naar jouw adres.
+2. Maak in Garmin Connect bij Instellingen een persoonlijke API-sleutel. Zet hem bij je Worker als geheim (Secret) met de naam `GARMIN_SLEUTEL`. De sleutel verloopt na hoogstens een jaar.
+3. Open in de app Instellingen, Eigen Garmin-koppeling. Maak een toegangscode en zet die bij je Worker als geheim met de naam `TOEGANG`.
+4. Vul in de app het adres van je Worker in en druk op Opslaan. Gebruik op je andere toestellen dezelfde code.
+
+Het programma leest alleen, en bewaart je metingen niet.
