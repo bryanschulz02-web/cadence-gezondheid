@@ -136,10 +136,10 @@ dash.calc('regelmaat', {
 });
 dash.calc('grenzen', {
   title: 'Hartslaggrenzen',
-  description: '40% en 60% van je hartslagreserve. Rust is je gemiddelde van een half jaar; je maximum komt uit de instellingen of uit OpenAthlete.',
+  description: '40% en 60% van je hartslagreserve. Rust is je gemiddelde van een half jaar; je maximum komt uit de instellingen, uit OpenAthlete of uit een schatting op leeftijd.',
   inputs: ['halfjaar', 'metingen'],
   fn: (halfjaar, metingen) => {
-    const rust = halfjaar.map((r) => r.HR_REST).filter((v) => v != null), max = dash.profiel().maxHartslag || metingen.map((r) => r.HR_MAX).filter((v) => v != null).pop();
+    const rust = halfjaar.map((r) => r.HR_REST).filter((v) => v != null), max = persoon.maxHart()?.v;
     if (!rust.length || !max) return [];
     const r = Math.round(rust.reduce((t, v) => t + v, 0) / rust.length);
     return [{matig: r + 0.4 * (max - r), zwaar: r + 0.6 * (max - r)}];
@@ -150,7 +150,7 @@ dash.calc('trainingsminuten', {
   description: 'Matig vanaf 40% en zwaar vanaf 60% van je hartslagreserve op basis van de gemiddelde hartslag. Activiteiten die binnen 10 minuten van elkaar starten tellen één keer.',
   inputs: ['trainingenTot', 'grenzen'],
   fn: (trainingen, grenzen) => {
-    if (!grenzen.length) throw new Error('Geen maximale hartslag bekend.');
+    if (!grenzen.length) return []; // zonder rusthartslag is niet te zeggen hoe zwaar een training was
     const {matig, zwaar} = grenzen[0], kept = [];
     const known = trainingen.filter((r) => r.avgHeartRate != null && r.movingMinutes > 0).sort((a, b) => b.movingMinutes - a.movingMinutes);
     for (const r of known) if (!kept.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) kept.push(r);
@@ -160,11 +160,12 @@ dash.calc('trainingsminuten', {
 dash.calc('trainingstijd', {
   title: 'Trainingstijd per week',
   description: 'Gemiddelde minuten per week over 4 en 26 weken. Zware minuten tellen dubbel, zoals in de beweegrichtlijn, en een week telt voor hoogstens 300 minuten.',
-  inputs: ['trainingsminuten', 'halfjaarTot'],
-  fn: (trainingsminuten, halfjaar) => {
-    const end = Date.parse(halfjaar[halfjaar.length - 1].date), weeks = new Array(26).fill(0);
-    for (const r of trainingsminuten) { const w = Math.floor((end - Date.parse(r.date)) / 864e5 / 7); if (w >= 0 && w < 26) weeks[w] += r.matig + 2 * r.zwaar; }
-    const mean = (l) => Math.round(l.reduce((t, v) => t + Math.min(v, 300), 0) / l.length);
+  inputs: ['trainingsminuten', 'halfjaarTot', 'grenzen'],
+  fn: (trainingsminuten, halfjaar, grenzen) => {
+    const end = Date.parse(halfjaar[halfjaar.length - 1].date), n = Math.min(26, Math.floor((end - Date.parse(halfjaar[0].date)) / 864e5 / 7)), weeks = new Array(n).fill(0); // weken van voor je eerste meting tellen niet mee
+    if (!grenzen.length || n < 13) return [{maand: null, half: null}];
+    for (const r of trainingsminuten) { const w = Math.floor((end - Date.parse(r.date)) / 864e5 / 7); if (w >= 0 && w < n) weeks[w] += r.matig + 2 * r.zwaar; }
+    const mean = (l) => Math.round(l.reduce((t, v) => t + Math.min(v, persoon.trainMax()), 0) / l.length);
     return [{maand: mean(weeks.slice(0, 4)), half: mean(weeks)}];
   },
 });
@@ -193,6 +194,12 @@ const krachtErbij = (dag) => {
   if (d.status === 'ok') for (const r of d.data) if (r.date === dag && isKracht(r) && !l.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) l.push(r);
   return l.reduce((t, r) => t + telLoad(r) - (r.load || 0), 0);
 };
+// Kan OpenAthlete een training van die dag niet meetellen, of zijn er geen stappen en geen trainingen, dan is de dag niet bekend
+const belastingVan = (dag, load, stappen) => {
+  if (persoon.mistHartslag() && rows('trainingen').some((r) => r.date === dag && r.load == null && r.movingMinutes >= 10 && !isKracht(r))) return null;
+  if (stappen == null && !load && !rows('halfjaar').slice(-14).some((r) => r.DAILY_STEPS != null)) return null;
+  return inspanning((load || 0) + krachtErbij(dag), stappen);
+};
 // Bereik en streepje horen bij je herstel: groen 14 tot 17, geel 10 tot 13, daaronder 6 tot 9 (eigen keuze)
 // Is je HRV al langer laag en je rusthartslag hoog (langLaag), dan één trede lager
 const bereikVoor = (herstel, langLaag) => (herstel == null ? null : [[6, 9], [10, 13], [14, 17]][Math.max(0, (herstel >= 67 ? 2 : herstel >= 34 ? 1 : 0) - (langLaag ? 1 : 0))]);
@@ -202,7 +209,7 @@ const herstelVan = (dagen, i) => {
   const voor = []; for (let k = i - 1; k >= 0 && (t - Date.parse(dagen[k].date)) / 864e5 <= 30; k--) voor.push(dagen[k]);
   const stand = (l) => { const g = l.reduce((a, v) => a + v, 0) / l.length; return [g, Math.sqrt(l.reduce((a, v) => a + (v - g) ** 2, 0) / l.length)]; }, klem = (v, a, b) => Math.max(a, Math.min(b, v));
   const h = voor.map((q) => q.HRV_LAST_NIGHT_AVG).filter((v) => v > 0).map(Math.log), p = voor.map((q) => q.HR_REST).filter((v) => v != null); if (h.length < 14 || p.length < 14) return null;
-  const [hg, hs] = stand(h), [pg, ps] = stand(p), z = 0.65 * klem((Math.log(r.HRV_LAST_NIGHT_AVG) - hg) / Math.max(0.08, hs), -2.5, 2.5) + 0.2 * klem((pg - r.HR_REST) / Math.max(1.5, ps), -2.5, 2.5) + 0.15 * klem((r.SLEEP_DURATION ?? 7.5) - 7.5, -2, 1);
+  const [hg, hs] = stand(h), [pg, ps] = stand(p), z = 0.65 * klem((Math.log(r.HRV_LAST_NIGHT_AVG) - hg) / Math.max(0.08, hs), -2.5, 2.5) + 0.2 * klem((pg - r.HR_REST) / Math.max(1.5, ps), -2.5, 2.5) + 0.15 * klem((r.SLEEP_DURATION ?? persoon.slaapBasis()) - persoon.slaapBasis(), -2, 1);
   return Math.round(klem(100 / (1 + Math.exp(-1.7 * (0.95 * z + 0.2))), 1, 99));
 };
 dash.calc('ringen', {
@@ -216,7 +223,7 @@ dash.calc('ringen', {
     return [
       {ring: 'slaap', waarde: sleep ? sleep.SLEEP_SCORE : null},
       {ring: 'herstel', waarde: herstelNu},
-      {ring: 'belasting', waarde: day ? inspanning((day.load || 0) + krachtErbij(vandaag.date), vandaag.DAILY_STEPS) : null, bereik: bereikVoor(herstelNu, langLaag), begrensd: langLaag && herstelNu >= 34},
+      {ring: 'belasting', waarde: day ? belastingVan(vandaag.date, day.load, vandaag.DAILY_STEPS) : null, bereik: bereikVoor(herstelNu, langLaag), begrensd: langLaag && herstelNu >= 34},
     ];
   },
 });
@@ -254,30 +261,25 @@ dash.calc('bijdragen', {
 });
 dash.calc('leeftijd', {
   title: 'Je leeftijd',
-  description: 'Hele jaren sinds je geboortemaand, met de VO2max-norm van WHOOP voor mannen van die leeftijd.',
+  description: 'Hele jaren sinds je geboortemaand, met de normen van WHOOP voor jouw leeftijd en geslacht.',
   inputs: ['halfjaarTot'],
-  fn: (halfjaar) => {
-    const [y, m] = halfjaar[halfjaar.length - 1].date.split('-').map(Number);
-    const p = dash.profiel(), jaren = y - p.jaar - (m < p.maand ? 1 : 0);
-    const norm = [[20, 46], [25, 46], [30, 44], [35, 42], [40, 40], [45, 37], [50, 36], [55, 34], [60, 32]];
-    const i = Math.max(1, norm.findIndex((p) => p[0] >= jaren)), [a, va] = norm[i - 1], [b, vb] = norm[i];
-    return [{jaren, vo2norm: Math.round(10 * (va + ((vb - va) * (jaren - a)) / (b - a))) / 10}];
-  },
+  fn: (halfjaar) => { const jaren = persoon.leeftijd(halfjaar[halfjaar.length - 1].date), g = persoon.geslacht(); return [{jaren, precies: persoon.precies(halfjaar[halfjaar.length - 1].date), geslacht: g, vo2norm: persoon.vo2norm(jaren, g), rustnorm: persoon.rustnorm(g), stapnorm: persoon.stapDoel(jaren)}]; },
 });
 dash.calc('leeftijdseffect', {
   title: 'Jaren per meting tegenover de gezonde norm',
-  description: 'Je gemiddelde van een half jaar tegenover de norm voor mannen van jouw leeftijd: 10 × ln(risico). Rusthartslag en VO2max kunnen jaren aftrekken of toevoegen; stappen, slaap, training en slaapritme alleen toevoegen als je onder de norm zit.',
+  description: 'Je gemiddelde van een half jaar tegenover de norm voor jouw leeftijd en geslacht: 10 × ln(risico). Rusthartslag, VO2max en slaapritme kunnen jaren aftrekken of toevoegen, vanaf 60 jaar ook stappen. Slaap en training voegen alleen jaren toe als je onder de norm zit.',
   inputs: ['bijdragen', 'leeftijd'],
   fn: (bijdragen, leeftijd) => {
-    const vo2 = leeftijd[0].vo2norm;
+    const {vo2norm: vo2, rustnorm: rust, stapnorm: stap, geslacht, jaren} = leeftijd[0]; if (!geslacht || jaren < 18) return []; // WHOOP toont dit ook pas vanaf 18 jaar
+    const ritme = (v) => { const x = Math.max(41, Math.min(75, v)); return x <= 60 ? (Math.log(1.53) * (60 - x)) / 19 : (Math.log(0.9) * (x - 60)) / 15; };
     const train = (v) => { const m = Math.min(v, 150); return m <= 75 ? (Math.log(0.77) * m) / 75 : Math.log(0.77) + ((Math.log(0.69) - Math.log(0.77)) * (m - 75)) / 75; };
     const norm = {
-      HR_REST: [60, (v) => (Math.log(1.09) * (v - 60)) / 10],
+      HR_REST: [rust, (v) => (Math.log(1.09) * (v - rust)) / 10],
       VO2MAX: [vo2, (v) => (Math.log(0.87) * (v - vo2)) / 3.5],
-      DAILY_STEPS: [8000, (v) => (Math.log(0.88) * (Math.min(v, 8000) - 8000)) / 1000],
+      DAILY_STEPS: [stap, (v) => (Math.log(0.88) * (Math.min(v, 8000) - stap)) / 1000],
       SLEEP_DURATION: [7, (v) => Math.log(1.06) * Math.max(0, 7 - v)],
       TRAINING: [150, (v) => train(v) - train(150)],
-      REGELMAAT: [60, (v) => (Math.log(1.53) * (60 - Math.max(41, Math.min(60, v)))) / 19],
+      REGELMAAT: [70, (v) => ritme(v) - ritme(70)],
     };
     return bijdragen.map((r) => ({metric: r.metric, naam: r.naam, halfjaar: r.halfjaar, norm: norm[r.metric][0], jaren: r.halfjaar == null ? null : Math.round(100 * norm[r.metric][1](r.halfjaar)) / 10 + 0}));
   },
@@ -288,9 +290,10 @@ dash.calc('lichaamsleeftijd', {
   inputs: ['leeftijdseffect', 'leeftijd'],
   fn: (leeftijdseffect, leeftijd) => {
     const echt = leeftijd[0].jaren, known = leeftijdseffect.filter((r) => r.jaren != null);
-    if (known.length < 4) return [{leeftijd: null, echt, verschil: null, richting: null, ring: 0}];
-    const age = Math.max(18, Math.round(10 * (echt + known.reduce((t, r) => t + r.jaren, 0))) / 10);
-    return [{leeftijd: age, echt, verschil: Math.round(10 * Math.abs(age - echt)) / 10, richting: age < echt ? 'jonger' : 'ouder', ring: Math.round(Math.min(100, (100 * age) / echt))}];
+    const reden = echt < 18 ? 'jong' : !leeftijd[0].geslacht ? 'kies' : known.length < 4 ? 'weinig' : null;
+    if (reden) return [{leeftijd: null, echt, verschil: null, richting: null, ring: 0, reden}];
+    const precies = leeftijd[0].precies, som = Math.round(10 * known.reduce((t, r) => t + r.jaren, 0)) / 10, ruw = Math.round(10 * (precies + som)) / 10, age = Math.max(18, ruw);
+    return [{leeftijd: age, onder: ruw < 18, echt, verschil: Math.abs(som), richting: !som ? 'gelijk' : som < 0 ? 'jonger' : 'ouder', ring: Math.round(Math.min(100, (100 * age) / echt))}];
   },
 });
 dash.calc('tempo', {
@@ -298,7 +301,7 @@ dash.calc('tempo', {
   description: '1 plus de bijdragen van de metingen met genoeg data (minstens vier), begrensd van -1 tot 3 zoals bij WHOOP.',
   inputs: ['bijdragen'],
   fn: (bijdragen) => {
-    const known = bijdragen.filter((r) => r.effect != null);
+    const known = bijdragen.filter((r) => r.effect != null); if (persoon.leeftijd() < 18) return [{tempo: null, oordeel: 'Vanaf 18 jaar', aantal: known.length}];
     if (known.length < 4) return [{tempo: null, oordeel: 'Nog te weinig data', aantal: known.length}];
     const t = Math.max(-1, Math.min(3, Math.round((1 + known.reduce((s, r) => s + r.effect, 0)) * 10) / 10));
     return [{tempo: t, aantal: known.length, oordeel: t > 1.1 ? 'Sneller dan de kalender' : t >= 0.9 ? 'Gelijk met de kalender' : t >= 0 ? 'Langzamer dan de kalender' : 'Je schatting wordt jonger'}];
@@ -323,7 +326,7 @@ dash.calc('nachten', {
   title: 'Slaapfasen per nacht',
   description: 'Diepe slaap, REM en lichte slaap in uren. Een ontbrekende fase telt als 0 als de nacht wel is gemeten.',
   inputs: ['halfjaarTot'],
-  fn: (halfjaar) => halfjaar.filter((r) => r.SLEEP_LIGHT_DURATION != null || r.SLEEP_DEEP_DURATION != null).map((r) => ({date: r.date, diep: r.SLEEP_DEEP_DURATION ?? 0, rem: r.SLEEP_REM_DURATION ?? 0, licht: r.SLEEP_LIGHT_DURATION ?? 0})),
+  fn: (halfjaar) => !['LIGHT', 'DEEP', 'REM'].every((k) => halfjaar.some((r) => r['SLEEP_' + k + '_DURATION'] != null)) ? [] : halfjaar.filter((r) => r.SLEEP_LIGHT_DURATION != null || r.SLEEP_DEEP_DURATION != null).map((r) => ({date: r.date, diep: r.SLEEP_DEEP_DURATION ?? 0, rem: r.SLEEP_REM_DURATION ?? 0, licht: r.SLEEP_LIGHT_DURATION ?? 0})),
 });
 dash.calc('afwijking', {
   title: 'Afwijking van je normaal',
@@ -336,6 +339,7 @@ dash.calc('versnellers', {
   description: 'Per maatregel de daling van je tempo, met dezelfde formule als het tempo zelf. De winsten overlappen en zijn niet op te tellen.',
   inputs: ['bijdragen', 'normaal', 'grenzen'],
   fn: (bijdragen, normaal, grenzen) => {
+    if (persoon.leeftijd() < 18) return [];
     const get = (m) => { const r = bijdragen.find((q) => q.metric === m); return r && r.maand != null && r.halfjaar != null ? r : null; };
     const winst = (delta) => Math.max(-4, Math.round((10 * delta) / 0.5) / 10); // de schaal loopt van -1 tot 3
     const n = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
@@ -345,7 +349,7 @@ dash.calc('versnellers', {
     if (t && t.maand < 145) rows.push({id: 'training', actie: Math.ceil(150 - t.maand) + ' minuten per week erbij', hoe: 'Hartslag ' + Math.ceil(grenzen[0].matig) + ' tot ' + Math.floor(grenzen[0].zwaar) + ' is genoeg, daarboven telt een minuut dubbel.' + (hrvLaag ? ' Kies nu voor rustig, want je HRV is laag.' : ''), winst: winst(train(150) - train(t.maand))});
     if (o) rows.push({id: 'vo2max', actie: 'VO2max van ' + n(o.maand) + ' naar ' + n(o.maand + 1), hoe: hrvLaag ? 'Eén intervaltraining per week, zodra je HRV weer in je normale bereik zit.' : 'Eén intervaltraining per week, met de rest van je training rustig.', winst: winst((10 * Math.log(0.87)) / 3.5)});
     if (p && p.maand - p.halfjaar >= 1) rows.push({id: 'rust', actie: 'Rusthartslag van ' + n(p.maand) + ' terug naar ' + n(p.halfjaar), hoe: 'Zo laag was hij gemiddeld in je half jaar. ' + (hrvLaag ? 'Herstel eerst, daarna helpt rustig duurwerk het meest.' : 'Regelmatig rustig duurwerk helpt het meest.'), winst: winst(Math.log(1.09) * (p.halfjaar - p.maand))});
-    if (s && s.maand < 7800) rows.push({id: 'stappen', actie: Math.ceil((8000 - s.maand) / 100) * 100 + ' stappen per dag erbij', hoe: 'Tot 8.000 per dag levert elke stap winst op.', winst: winst((10 * Math.log(0.88) * (8000 - s.maand)) / 1000)});
+    const doel = persoon.stapDoel(); if (s && s.maand < doel - 200) rows.push({id: 'stappen', actie: Math.ceil((doel - s.maand) / 100) * 100 + ' stappen per dag erbij', hoe: 'Tot 8.000 per dag levert elke stap winst op.', winst: winst((10 * Math.log(0.88) * (doel - s.maand)) / 1000)});
     if (z && z.maand < 6.9) rows.push({id: 'slaap', actie: Math.ceil(60 * (7 - z.maand)) + ' minuten langer slapen', hoe: 'Tot gemiddeld 7 uur per nacht levert dit winst op.', winst: winst(-10 * Math.log(1.06) * (7 - z.maand))});
     return rows.filter((q) => q.winst < 0).sort((a, b) => a.winst - b.winst);
   },
@@ -400,7 +404,7 @@ dash.calc('laatsteNacht', {
       kop: r.date === dash.params().end ? 'Afgelopen nacht' : 'Nacht naar ' + when(r.date, {weekday: 'short', day: 'numeric', month: 'short'}),
       tijden: t ? t.bedtime + ' tot ' + t.wakeTime : null,
       duur: hm(r.SLEEP_DURATION),
-      zin: Math.floor(m / 60) + ' uur en ' + (m % 60) + ' minuten geslapen.',
+      zin: Math.floor(m / 60) + ' uur en ' + (m % 60) + ' minuten geslapen.' + (halfjaar.some((q) => q.SLEEP_SCORE != null) ? '' : ' Je horloge stuurt geen slaapscore.'),
     }];
   },
 });
@@ -419,8 +423,9 @@ dash.calc('bedtijd', {
 dash.calc('weekopbouw', {
   title: 'Trainingsminuten deze week',
   description: 'Opgeteld per dag vanaf maandag. Zware minuten tellen dubbel, zoals in de beweegrichtlijn.',
-  inputs: ['trainingsminuten', 'halfjaarTot'],
-  fn: (trainingsminuten, halfjaar) => {
+  inputs: ['trainingsminuten', 'halfjaarTot', 'grenzen'],
+  fn: (trainingsminuten, halfjaar, grenzen) => {
+    if (!grenzen.length) return [];
     const end = Date.parse(halfjaar[halfjaar.length - 1].date), dag = (new Date(end).getUTCDay() + 6) % 7, rows = [{dag: 0, minuten: 0}];
     for (let i = 0; i <= dag; i++) {
       const date = new Date(end - (dag - i) * 864e5).toISOString().slice(0, 10);
@@ -433,7 +438,7 @@ dash.calc('dezeWeek', {
   title: 'Totaal deze week',
   description: 'Laatste stand van de trainingsminuten deze week.',
   inputs: ['weekopbouw'],
-  fn: (weekopbouw) => [{minuten: weekopbouw[weekopbouw.length - 1].minuten}],
+  fn: (weekopbouw) => [{minuten: weekopbouw[weekopbouw.length - 1]?.minuten ?? null}],
 });
 dash.calc('halfjaarTot', {
   title: 'Gezondheid tot de gekozen dag',
@@ -486,15 +491,16 @@ dash.calc('herstelPerDag', {
 });
 dash.calc('plan', {
   title: 'Weekdoelen',
-  description: 'Vanaf maandag: 150 trainingsminuten (zwaar telt dubbel), nachten van minstens 7 uur en dagen met minstens 8.000 stappen.',
+  description: 'Vanaf maandag: trainingsminuten (zwaar telt dubbel), nachten met genoeg slaap en dagen met genoeg stappen, met de doelen voor jouw leeftijd.',
   inputs: ['dezeWeek', 'halfjaarTot'],
   fn: (dezeWeek, halfjaarTot) => {
     const end = Date.parse(halfjaarTot[halfjaarTot.length - 1].date), dagen = ((new Date(end).getUTCDay() + 6) % 7) + 1;
     const week = halfjaarTot.filter((r) => (end - Date.parse(r.date)) / 864e5 < dagen);
+    const ooit = (m, n) => (halfjaarTot.some((r) => r[m] != null) ? n : null), min = persoon.slaapMin(), stap = persoon.stapDoel(); // nooit gemeten is niet hetzelfde als 0
     return [
-      {id: 'training', nu: dezeWeek[0].minuten, doel: 150},
-      {id: 'slaap', nu: week.filter((r) => r.SLEEP_DURATION >= 7).length, doel: dagen},
-      {id: 'stappen', nu: week.filter((r) => r.DAILY_STEPS >= 8000).length, doel: dagen},
+      {id: 'training', nu: dezeWeek[0].minuten, doel: persoon.trainDoel()},
+      {id: 'slaap', nu: ooit('SLEEP_DURATION', week.filter((r) => r.SLEEP_DURATION >= min).length), doel: dagen},
+      {id: 'stappen', nu: ooit('DAILY_STEPS', week.filter((r) => r.DAILY_STEPS >= stap).length), doel: dagen},
     ];
   },
 });
@@ -504,7 +510,7 @@ dash.calc('vanavond', {
   inputs: ['bedtijd'],
   fn: (bedtijd) => {
     if (!bedtijd[0].op) return [{bed: null, op: null}];
-    const m = (((Math.round((Number(bedtijd[0].op.slice(0, 2)) * 60 + Number(bedtijd[0].op.slice(3)) - 450) / 5) * 5) % 1440) + 1440) % 1440;
+    const m = (((Math.round((Number(bedtijd[0].op.slice(0, 2)) * 60 + Number(bedtijd[0].op.slice(3)) - 60 * persoon.slaapBasis()) / 5) * 5) % 1440) + 1440) % 1440;
     return [{bed: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), op: bedtijd[0].op}];
   },
 });
@@ -549,12 +555,13 @@ dash.calc('dagreeks', {
       const f = n.get(r.date) || {}, l = b.get(r.date) || {}; vo2 = r.VO2MAX ?? vo2;
       return {date: r.date, HRV_LAST_NIGHT_AVG: r.HRV_LAST_NIGHT_AVG, HR_REST: r.HR_REST, SLEEP_DURATION: r.SLEEP_DURATION, SLEEP_SCORE: r.SLEEP_SCORE, DAILY_STEPS: r.DAILY_STEPS, VO2MAX: vo2,
         rem: f.rem ?? null, diep: f.diep ?? null, herstel: h.get(r.date)?.herstel ?? null, fitness: l.fitness ?? null, fatigue: l.fatigue ?? null, form: l.form ?? null, load: l.load ?? null,
-        INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? inspanning((l.load || 0) + krachtErbij(r.date), r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
+        INSPANNING: belastingTot.length && belastingTot[0].date <= r.date ? belastingVan(r.date, l.load, r.DAILY_STEPS) : null, REGELMAAT: ritme.get(r.date)?.sri ?? null, TRAINMIN: train.length ? train.filter((q) => q.date === r.date).reduce((a, q) => a + q.matig + 2 * q.zwaar, 0) : null, TRAINING: i > 5 && train.length ? week(r.date) : null, EFFICIENTIE: wakker == null || !r.SLEEP_DURATION ? null : Math.round((1000 * r.SLEEP_DURATION) / (r.SLEEP_DURATION + wakker)) / 10, RESPIRATION_RATE_AVG: r.RESPIRATION_RATE_AVG ?? null};
     });
+    const basis = persoon.slaapBasis();
     dagen.forEach((r, i) => {
       const vorige = dagen.slice(Math.max(0, i - 7), i).map((q) => q.SLEEP_DURATION).filter((v) => v != null), genoeg = vorige.length >= 4;
-      r.NODIG_BELASTING = genoeg ? Math.min(30, 0.25 * (dagen[i - 1].load || 0)) / 60 : null; r.NODIG_SCHULD = genoeg ? Math.min(1, Math.max(0, (7.5 - vorige.reduce((a, v) => a + v, 0) / vorige.length) / 2)) : null;
-      r.BEHOEFTE = genoeg ? 7.5 + r.NODIG_BELASTING + r.NODIG_SCHULD : null; r.GEHAALD = genoeg && r.SLEEP_DURATION != null ? Math.min(100, Math.round((100 * r.SLEEP_DURATION) / r.BEHOEFTE)) : null;
+      r.NODIG_BELASTING = genoeg ? Math.min(30, 0.25 * (dagen[i - 1].load || 0)) / 60 : null; r.NODIG_SCHULD = genoeg ? Math.min(1, Math.max(0, (basis - vorige.reduce((a, v) => a + v, 0) / vorige.length) / 2)) : null;
+      r.BEHOEFTE = genoeg ? basis + r.NODIG_BELASTING + r.NODIG_SCHULD : null; r.GEHAALD = genoeg && r.SLEEP_DURATION != null ? Math.min(100, Math.round((100 * r.SLEEP_DURATION) / r.BEHOEFTE)) : null;
     });
     return dagen;
   },
@@ -581,5 +588,4 @@ dash.calc('trendcijfers', {
     return [{metric: k, van: now[0]?.date ?? null, tot: now[now.length - 1]?.date ?? null, gemiddeld: mean(now), hoogst: v.length ? Math.max(...v) : null, laagst: v.length ? Math.min(...v) : null, vorige: before.length >= p * 0.6 ? mean(before) : null}];
   },
 });
-const day = (shift) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(Date.now() + shift * 864e5));
-dash.setParams({start: day(-83), end: day(0), half: day(-183)});
+dash.setParams({start: dagVan(-83), end: dagVan(0), half: dagVan(-183)});

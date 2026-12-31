@@ -92,6 +92,7 @@
     if (!a || !SCREENS.includes(doel(a))) return;
     rondAf();
     const back = 'back' in a.dataset, id = doel(a);
+    if (id === current && a.dataset.boekdag) return; // andere dag in het dagboek
     if (id === current && !a.dataset.trend) { e.preventDefault(); e.stopPropagation(); scrollTo({top: 0, behavior: rustig.matches ? 'auto' : 'smooth'}); return; }
     if (!TABS.includes(current) && id === parent && !a.dataset.trend && telefoon()) { e.preventDefault(); e.stopPropagation(); eruit(back); return; }
     voor = {id: current, dicht: ingeklapt(), beeld: telefoon() && !TABS.includes(id) ? beeld(current, scrollY) : null};
@@ -109,7 +110,7 @@
   addEventListener('pointerdown', () => { if (!sleep) rondAf(); }, true);
 
   /* ---------- indrukken ---------- */
-  const KNOP = 'a.card, .dial, a.metric, a.row, a.kwal, a.vital, a.pill, .tap, .chips button, .segment button, .tabs a, .knop, .terug, .more, summary';
+  const KNOP = 'a.card, .dial, a.metric, a.row, a.kwal, a.vital, a.pill, a.dagcel, .janee button, .tap, .chips button, .segment button, .tabs a, .knop, .terug, .more, summary';
   let druk = null, wacht = 0;
   const los = () => { clearTimeout(wacht); druk?.classList.remove('druk'); druk = null; };
   root.addEventListener('pointerdown', (e) => { los(); const k = e.target.closest?.(KNOP); if (!k || k.disabled) return; druk = k; wacht = setTimeout(() => k.classList.add('druk'), e.pointerType === 'touch' ? 45 : 0); });

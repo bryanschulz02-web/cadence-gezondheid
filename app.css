@@ -307,3 +307,132 @@ body { margin: 0; background: transparent; } /* geen eigen kleur: iOS legt die t
   #dash-root .trendbalk .segment { flex: 0 1 320px; } #dash-root .trendbalk p { margin: 0; }
   #dash-root .mini { height: 64px; }
 }
+/* Dagboek */
+#dash-root .dagrij { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+#dash-root .dagcel { display: grid; justify-items: center; gap: 5px; padding: 6px 0; color: var(--muted); text-decoration: none; transition: opacity .3s; }
+#dash-root .dagcel .stip { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid transparent; background: var(--line); font: 700 13px/1 var(--font-numbers); }
+#dash-root .dagcel .icon { width: 18px; height: 18px; }
+#dash-root .dagcel.vol .stip { background: color-mix(in srgb, var(--action) 18%, transparent); color: var(--action); }
+#dash-root .dagcel.nu:not(.vol) .stip { background: none; border: 1.5px dashed var(--muted); }
+#dash-root .dagcel[aria-current] .stip { outline: 2px solid var(--text); outline-offset: 2px; }
+#dash-root .dagcel[aria-current] .muted { color: var(--text); }
+#dash-root .druk:is(a.dagcel) { opacity: .5; transition-duration: .08s; }
+#dash-root #dagboek .blik { margin: -8px 0 6px; }
+#dash-root #dagboek .blik h2 { margin: 0; }
+#dash-root #dagboek .blik h2::first-letter { text-transform: uppercase; }
+#dash-root #dagboekkaart .dagrij { margin-bottom: 6px; }
+#dash-root #dagboekkaart .row > .icon, #dash-root .page.smal .row > .icon, #dash-root #herstelinvloed .row > .icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
+#dash-root #dagboekkaart .row { border-top: 1px solid var(--line); }
+#dash-root #dagboekkaart .row:last-child { margin-bottom: -10px; }
+#dash-root .vraag { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding: 12px 0; }
+#dash-root .vraag + .vraag { border-top: 1px solid var(--line); }
+#dash-root .vtekst { font-size: 15px; line-height: 20px; }
+#dash-root .janee { display: flex; gap: 8px; }
+#dash-root .janee button { min-width: 54px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: var(--line); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; transition: scale .42s cubic-bezier(.3, 1.6, .5, 1), background-color .2s, color .2s; }
+#dash-root .janee button[aria-pressed=true] { background: var(--text); color: var(--bg); }
+#dash-root .druk:is(.janee button) { scale: .92; transition-duration: .12s; }
+#dash-root .vervolg { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin-top: 8px; min-height: 44px; }
+#dash-root .teller { display: flex; align-items: center; }
+#dash-root .teller .number { min-width: 34px; text-align: center; }
+#dash-root .teller .tap:disabled { opacity: .3; color: var(--text); }
+#dash-root .tijd, #dash-root .zoekveld { min-height: 44px; padding: 0 12px; border: 1px solid var(--track); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; -webkit-appearance: none; appearance: none; color-scheme: dark; }
+#dash-root .tijd { min-width: 104px; }
+#dash-root .zoekveld { display: block; width: 100%; }
+#dash-root .zoekveld::placeholder { color: var(--muted); opacity: 1; }
+#dash-root .boekvoet { margin: 0 0 10px; text-align: center; }
+#dash-root .boekvoet p { margin: 12px 0; }
+#dash-root .boekvoet .fout { color: var(--oranje); }
+#dash-root .page > p.vragental, #dash-root .page > p.invloedintro { margin: 10px 4px 12px; }
+#dash-root .vragenlijst { display: grid; gap: 10px; margin-bottom: 10px; }
+#dash-root .leegzoek { margin: 14px 4px; }
+#dash-root .lijstkop { margin: 0; padding: 16px 0 6px; }
+#dash-root .card p.lijstuitleg { margin: 0; padding: 0 0 8px; }
+#dash-root .lijsthoofd { margin: 0; padding: 16px 0 6px; }
+#dash-root #herstelinvloed > .lijstuitleg { padding-bottom: 16px; }
+#dash-root .keuze { cursor: pointer; }
+#dash-root .keuze input { flex: none; width: 24px; height: 24px; margin: 0 2px 0 0; accent-color: var(--action); cursor: pointer; }
+#dash-root #eigenvraag { margin-top: 12px; }
+#dash-root .smal .card:not(.list) > .keuze { min-height: 44px; padding: 0; }
+#dash-root .smal .card h2.label { margin-top: 0; }
+#dash-root .smal .knop + p, #dash-root .smal .bestand + p { margin: 8px 0 0; } #dash-root .smal .knop + p:empty { display: none; }
+#dash-root .knop.bestand { position: relative; display: grid; place-items: center; overflow: hidden; }
+#dash-root .bestand input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+#dash-root .bestand:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+/* Invloed op je herstel: de balk begint in het midden */
+#dash-root .invloedrij { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; gap: 6px 10px; padding-block: 12px; }
+#dash-root .invloedrij > .icon { grid-column: 3; grid-row: 1; }
+#dash-root .invloedrij.weinig { color: var(--muted); }
+#dash-root .ibalk { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+#dash-root .ibalk i { position: absolute; top: 0; bottom: 0; }
+#dash-root .ibalk::after { content: ""; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--text); }
+#dash-root .gewoontekop .card-title { margin: 0; }
+#dash-root .gewoontekop .big { margin: 10px 0 6px; }
+#dash-root .izin { margin: 0 0 14px; font-size: 15px; line-height: 21px; }
+#dash-root .gewoontekop > p.muted, #dash-root .gewoontetip p { margin: 12px 0 0; }
+#dash-root .gewoontetip p:first-child { margin: 0; }
+#dash-root .ischaal { position: relative; height: 8px; margin: 18px 0 8px; border-radius: 4px; background: linear-gradient(90deg, var(--oranje), var(--track) 45%, var(--track) 55%, var(--action)); }
+#dash-root .ischaal i { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--text); border: 4px solid #1F282D; }
+#dash-root .ischaalnamen { display: flex; justify-content: space-between; }
+#dash-root .nodigtel { display: grid; gap: 10px; }
+#dash-root .nodigtel > div { display: flex; align-items: center; gap: 12px; }
+#dash-root .nodigtel .muted { width: 30px; }
+#dash-root .vakjes { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+#dash-root .vakjes i { height: 8px; border-radius: 3px; background: var(--track); } #dash-root .vakjes .vol { background: var(--recovery); }
+#dash-root .vgl { display: grid; grid-template-columns: minmax(0, 1fr) 72px 72px; align-items: center; padding: 9px 0; }
+#dash-root .vgl + .vgl { border-top: 1px solid var(--line); }
+#dash-root .vgl.kop { padding: 0 0 6px; }
+#dash-root .vgl > :not(:first-child) { text-align: right; }
+#dash-root .vgl > :first-child .muted { margin-left: 8px; }
+#dash-root .card p.deelkop { margin: 16px 0 4px; }
+#dash-root .maanden { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 8px; }
+#dash-root .maand > .muted { display: block; margin-bottom: 8px; }
+#dash-root .mdagen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+#dash-root .mdagen i { aspect-ratio: 1; }
+#dash-root .card .mleg i { width: 10px; height: 10px; }
+#dash-root :is(.mdagen, .mleg) i { border-radius: 50%; background: var(--line); }
+#dash-root :is(.mdagen, .mleg) i.ja { background: var(--recovery); }
+#dash-root :is(.mdagen, .mleg) i.nee { background: none; box-shadow: inset 0 0 0 1.5px var(--recovery); }
+#dash-root .card p.mleg { margin: 16px 0 0; }
+@media (prefers-reduced-motion: reduce) { #dash-root .janee button { transition: none; } }
+/* Normen en eerste gebruik */
+#dash-root .ring.geen .number small, #dash-root .geen > .content small { display: none; }
+#dash-root .kiesnorm { max-width: 260px; }
+#dash-root .normlijst { margin: 8px 0 4px; }
+#dash-root .normlijst .row .muted { margin-top: 2px; }
+#dash-root .normlijst .number { flex: none; }
+#dash-root .stappenplan { margin-top: 12px; }
+#dash-root .stappenplan summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#dash-root .stappenplan ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; line-height: 20px; }
+#dash-root .stappenplan li + li { margin-top: 8px; }
+#dash-root .stappenplan :is(b, a) { color: var(--text); }
+/* Lichaamsleeftijd: schaal per meting */
+#dash-root { --grijs: color-mix(in srgb, var(--muted) 45%, var(--track)); }
+#dash-root .schaallegenda { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; }
+#dash-root .schaallegenda p { display: flex; gap: 14px; margin: 0 0 10px; }
+#dash-root .schaallegenda span { display: inline-flex; align-items: center; gap: 6px; }
+#dash-root .schalen { display: grid; gap: 10px; }
+#dash-root .schaalgroep .norm { border-top: 1px solid var(--line); }
+#dash-root .schaalgroep .lijstkop { padding-bottom: 12px; }
+#dash-root .norm > .schaalkop { display: grid; grid-template-columns: minmax(0, 1fr) 74px; align-items: end; gap: 2px 14px; padding: 14px 0 16px; cursor: pointer; list-style: none; border-top: 0; }
+#dash-root .norm > .schaalkop > .icon { justify-self: end; align-self: center; width: 16px; height: 16px; }
+#dash-root .schaal { position: relative; display: block; padding: 30px 0 9px; }
+#dash-root .swaarde { position: absolute; top: 0; translate: -50% 0; font-size: 16px; line-height: 20px; white-space: nowrap; }
+#dash-root .svakken { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+#dash-root .svakken i { height: 5px; }
+#dash-root .svakken i:first-child { border-radius: 3px 0 0 3px; } #dash-root .svakken i:last-child { border-radius: 0 3px 3px 0; }
+#dash-root .swijs { display: block; width: 0; height: 0; border: 5px solid transparent; border-bottom-width: 0; border-top: 7px solid var(--text); }
+#dash-root .swijs.maand { border: 4px solid transparent; border-top-width: 0; border-bottom: 6px solid var(--muted); }
+#dash-root .schaal .swijs { position: absolute; top: 21px; translate: -50% 0; } #dash-root .schaal .swijs.maand { top: 37px; }
+#dash-root .norm > summary > .number.sjaren { margin: 0; justify-self: end; text-align: right; font-size: 18px; }
+#dash-root .sjaren .muted { font: 600 12px/15px var(--font-text); white-space: normal; }
+#dash-root .sleeg { padding: 8px 0 2px; }
+#dash-root .schaalgroep .normuit > p + p { margin-top: 8px; }
+#dash-root .card > p[data-draw=leeftijdlijnzin], #dash-root #tempoverloop > p { margin: 12px 0 0; } #dash-root [data-draw=leeftijdlijnzin]:empty { display: none; }
+#dash-root :is(#leeftijdverloop, #tempoverloop) .plot:has(> p) { height: auto; }
+@media screen and (min-width: 1100px) {
+  #dash-root #leeftijd .stack > #normen { grid-column: 1 / -1; order: 2; justify-content: flex-start; }
+  #dash-root .schalen { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  #dash-root #normen .schalen { flex: none; }
+  #dash-root #leeftijd .stack > :is(#leeftijdverloop, #tempoverloop) { grid-column: span 3; order: 3; }
+  #dash-root #leeftijd .stack > #vo2-verloop { order: 4; grid-column: 1 / -1; }
+}

@@ -36,8 +36,8 @@
     const l = rows('lichaamsleeftijd')[0], tempo = rows('tempo')[0]?.tempo;
     all('[data-ring=leeftijd]').forEach((ring) => {
       if (ring.closest('.toneel')) return; const heeft = l?.leeftijd != null; let v = vormen.find((q) => q.ring === ring); if (!v) { if (!heeft) return; v = maak(ring); }
-      ring.classList.toggle('leeft', heeft); v.kleur = heeft ? kleurVan(l.richting === 'jonger' ? '--action' : '--oranje') : null; v.onrust = tempo == null ? 0.5 : Math.max(0, Math.min(1, (tempo + 0.5) / 3));
-      let sub = ring.querySelector('.levensub'); if (ring.closest('.summary')) { if (!sub) { sub = document.createElement('span'); sub.className = 'levensub'; ring.querySelector('.content').append(sub); } sub.textContent = heeft ? `${F.d1.format(l.verschil)} jaar ${l.richting}` : ''; sub.style.color = heeft && l.richting !== 'jonger' ? 'var(--oranje)' : 'var(--action)'; }
+      ring.classList.toggle('leeft', heeft); v.kleur = heeft ? kleurVan(l.richting !== 'ouder' ? '--action' : '--oranje') : null; v.onrust = tempo == null ? 0.5 : Math.max(0, Math.min(1, (tempo + 0.5) / 3));
+      let sub = ring.querySelector('.levensub'); if (ring.closest('.summary')) { if (!sub) { sub = document.createElement('span'); sub.className = 'levensub'; ring.querySelector('.content').append(sub); } sub.textContent = heeft ? leeftijdVerschil(l) : ''; sub.style.color = heeft && l.richting === 'ouder' ? 'var(--oranje)' : 'var(--action)'; }
     });
     start();
   });

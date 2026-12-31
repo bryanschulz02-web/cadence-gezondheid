@@ -3,6 +3,8 @@
 Web-app voor op het beginscherm van je iPhone of op je pc. Toont slaap, herstel, belasting en trends uit OpenAthlete.
 
 - **Gegevens:** de app haalt alles rechtstreeks op bij `api.openathlete.org`, met een leessleutel die je zelf in de app invult. Sleutel, instellingen en cijfers staan alleen in de opslag van je browser. In deze repository staan geen gezondheidsgegevens.
+- **Voor iedereen vanaf 14 jaar:** normen voor lichaamsleeftijd, stappen, slaap en training horen bij je leeftijd en geslacht. Het geslacht komt uit OpenAthlete of kies je zelf. De bron staat in de app bij Uitleg, Jouw normen.
+- **Dagboek:** antwoorden staan alleen in de opslag van je browser. Een reservekopie maak je zelf.
 - **Bed- en opstaantijden:** komen uit OpenAthlete zodra die nachten van je horloge heeft. Voor eerdere nachten: kies bij Instellingen een JSON-bestand: `{"rows": [{"date": "JJJJ-MM-DD", "bedtime": "23:30", "wakeTime": "07:30"}]}`.
 - **Bijwerken:** met internet laadt de app altijd de nieuwste versie. Zonder internet zie je de laatst opgehaalde cijfers.
 - **Hosten:** het zijn losse bestanden zonder bouwstap. Elke hosting met https werkt.

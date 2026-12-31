@@ -62,7 +62,7 @@ const RING = {
 };
 dash.onData(() => {
   all('[data-ring]').forEach((el) => {
-    const [v, color] = RING[el.dataset.ring]();
+    const [v, color] = RING[el.dataset.ring](); el.classList.toggle('geen', v == null);
     el.style.setProperty('--value', v == null ? 0 : Math.max(0, Math.min(100, v)));
     el.style.setProperty('--color', v ? color : 'transparent');
   });
@@ -77,7 +77,7 @@ const days = () => rows('halfjaar').map((r) => r.date);
 const chosen = () => { const l = days(), d = dash.params().dag; return d && l.includes(d) ? l.indexOf(d) : l.length - 1; };
 dash.draw('dag', (el) => {
   const d = days()[chosen()]; if (!d) { el.textContent = '—'; return; }
-  const now = new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date()), ago = Math.round((utc(now) - utc(d)) / DAY);
+  const now = dagVan(0), ago = Math.round((utc(now) - utc(d)) / DAY);
   el.textContent = ago === 0 ? 'Vandaag' : ago === 1 ? 'Gisteren' : when(d, {weekday: 'short', day: 'numeric', month: 'short'});
 });
 dash.onData(() => {
@@ -191,7 +191,7 @@ dash.draw('week', (el) => {
   const list = rows('weekopbouw');
   chart(el, ['weekopbouw'], () => list.length > 1, () => {
     const now = list[list.length - 1];
-    Charts.strain(el, {label: 'Trainingsminuten deze week: ' + F.d0.format(now.minuten) + '. Doel 150 tot 300.', done: list.map((r) => [r.dag, r.minuten]), target: [150, 300], start: 0, end: 7, max: Math.max(330, now.minuten * 1.1), labels: now.dag === 7 ? ['ma', '', 'Nu'] : ['ma', 'Nu', now.dag === 6 ? '' : 'zo']});
+    Charts.strain(el, {label: 'Trainingsminuten deze week: ' + F.d0.format(now.minuten) + `. Doel ${persoon.trainDoel()} tot ${persoon.trainMax()}.`, done: list.map((r) => [r.dag, r.minuten]), target: [persoon.trainDoel(), persoon.trainMax()], start: 0, end: 7, max: Math.max(1.1 * persoon.trainMax(), now.minuten * 1.1), labels: now.dag === 7 ? ['ma', '', 'Nu'] : ['ma', 'Nu', now.dag === 6 ? '' : 'zo']});
   });
 });
 dash.draw('tempo', (el) => {
@@ -208,7 +208,7 @@ const arrow = (r) => { const el = s('svg', {class: 'arrow ' + r.stand, viewBox: 
 const metric = (r) => {
   const m = M[r.id], deel = r.id in SHARE, a = h('a', 'metric', icon(m.icon), h('span', 'label', deel ? SHARE[r.id] : m.naam)), fmt = deel ? 'd0' : m.fmt, unit = deel ? '%' : m.eenheid;
   a.href = '#' + (m.naar || 'trend'); if (!m.naar) a.dataset.trend = r.id;
-  a.append(h('span', 'values', number(show(r.nu, fmt), r.nu == null ? '' : unit), h('span', 'base', show(r.basis, r.id === 'leeftijd' ? 'd0' : fmt))), arrow(r));
+  a.append(h('span', 'values', number(r.id === 'leeftijd' && rows('lichaamsleeftijd')[0]?.onder ? '<18' : show(r.nu, fmt), r.nu == null ? '' : unit), h('span', 'base', show(r.basis, r.id === 'leeftijd' ? 'd0' : fmt))), arrow(r));
   return a;
 };
 const list = (el, source, items, make, empty) => {
@@ -265,8 +265,8 @@ dash.draw('trendlijn', (el) => {
 
 /* ---------- schermen ---------- */
 // Detailschermen liggen als een stapel op een tabblad: pad is wat eronder ligt, parent het scherm waar Terug heen gaat
-const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training'];
-const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', trend: 'trends', training: 'belasting'};
+const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte'];
+const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed'};
 let current = 'home', parent = 'home', pad = [];
 const place = {}, scroller = () => document.scrollingElement;
 // In een browser hoort de terugknop bij de schermen; als app op het beginscherm is er geen terugknop
@@ -281,13 +281,14 @@ const toonScherm = (id) => {
 };
 const open = (id, go, back) => {
   if (id === 'training' && !dash.params().training) id = 'belasting';
+  if (id === 'gewoonte' && !dash.params().gewoonte) id = 'invloed';
   const vorige = current; if (go) place[current] = Math.max(0, scroller().scrollTop);
   if (TABS.includes(id)) pad = [];
   else if (pad.includes(id)) pad = pad.slice(0, pad.indexOf(id));
   else if (!go) pad = [OUDER[id] || 'home'];
   else if (id !== current) pad = [...pad, current];
   toonScherm(id);
-  const stand = {id, pad, metric: dash.params().metric, training: dash.params().training, diep: history.state?.diep || 0};
+  const stand = {id, pad, metric: dash.params().metric, training: dash.params().training, gewoonte: dash.params().gewoonte, diep: history.state?.diep || 0};
   if (!go || !metHistorie || id === vorige) history.replaceState(stand, '', '#' + id);
   else if (back && stand.diep) history.back();
   else history.pushState({...stand, diep: stand.diep + 1}, '', '#' + id);
@@ -302,6 +303,8 @@ document.getElementById('app').addEventListener('click', (e) => {
   e.preventDefault();
   if (a.dataset.trend) dash.setParams({metric: a.dataset.trend});
   if (a.dataset.training) dash.setParams({training: Number(a.dataset.training)});
+  if (a.dataset.gewoonte) dash.setParams({gewoonte: a.dataset.gewoonte});
+  if (a.dataset.boekdag) dash.setParams({boekdag: a.dataset.boekdag});
   open(id, true, 'back' in a.dataset);
   const note = a.dataset.open && document.getElementById(a.dataset.open); if (note) { note.open = true; note.scrollIntoView({block: 'start'}); }
 });
@@ -312,7 +315,7 @@ addEventListener('popstate', (e) => {
   const t = e.state; if (!t || !SCREENS.includes(t.id)) { fromLink(); return; }
   if (t.id === current) { pad = t.pad; parent = pad[pad.length - 1] || current; return; }
   place[current] = Math.max(0, scroller().scrollTop); pad = t.pad;
-  dash.setParams({metric: t.metric ?? dash.params().metric, training: t.training ?? dash.params().training});
+  dash.setParams({metric: t.metric ?? dash.params().metric, training: t.training ?? dash.params().training, gewoonte: t.gewoonte ?? dash.params().gewoonte});
   toonScherm(t.id); scroller().scrollTop = place[t.id] || 0; window.krimp?.();
 });
 addEventListener('hashchange', fromLink); if (location.hash.length > 1) fromLink(); else history.replaceState({id: 'home', pad: [], diep: 0}, '');
@@ -398,15 +401,15 @@ addEventListener('afterprint', () => { if (before) toonScherm(before); before = 
 // Slaapkwaliteit: vijf onderdelen van de laatste nacht, elk in een van drie zones
 dash.calc('slaapkwaliteit', {
   title: 'Slaapkwaliteit van de laatste nacht',
-  description: 'Uren: vanaf 7 goed, onder 6 laag. Efficiëntie (slaap als deel van slaap plus wakker liggen): vanaf 85% goed, onder 75% laag. REM vanaf 21% en diep vanaf 16% goed, zoals Garmin. Slaapritme: vanaf 80 goed, onder 60 laag.',
+  description: 'Uren: vanaf 7 goed en onder 6 laag, tot 18 jaar 8 en 7. Efficiëntie (slaap als deel van slaap plus wakker liggen): vanaf 90% goed, onder 80% laag, zoals WHOOP. REM vanaf 21% en diep vanaf 16% goed: vuistregel. Slaapritme: vanaf 80 goed, onder 70 laag, zoals WHOOP.',
   inputs: ['halfjaarTot', 'metingenTot', 'laatsteNacht', 'regelmaat'],
   fn: (halfjaarTot, metingenTot, laatsteNacht, regelmaat) => {
     const d = laatsteNacht[0]?.date, r = halfjaarTot.find((q) => q.date === d); if (!r) return [];
     const wakker = metingenTot.find((q) => q.date === d)?.SLEEP_AWAKE_DURATION ?? null, uur = r.SLEEP_DURATION;
     const fasen = [r.SLEEP_REM_DURATION, r.SLEEP_DEEP_DURATION, r.SLEEP_LIGHT_DURATION], som = fasen.every((v) => v != null) ? fasen.reduce((a, b) => a + b, 0) : 0;
     const rij = (id, waarde, laag, goed) => ({id, waarde, zone: waarde == null ? null : waarde >= goed ? 2 : waarde >= laag ? 1 : 0});
-    return [rij('uren', uur, 6, 7), rij('efficientie', wakker == null || !uur ? null : Math.round((100 * uur) / (uur + wakker)), 75, 85), rij('rem', som ? Math.round((100 * fasen[0]) / som) : null, 14, 21), rij('diep', som ? Math.round((100 * fasen[1]) / som) : null, 10, 16),
-      rij('ritme', regelmaat[0]?.maand ?? null, 60, 80), {id: 'wakker', waarde: wakker == null ? null : Math.round(wakker * 60), zone: null}, {id: 'hartslag', waarde: r.hrMin ?? null, tijd: r.hrMinTime ?? null, zone: null}];
+    return [rij('uren', uur, persoon.slaapMin() - 1, persoon.slaapMin()), rij('efficientie', wakker == null || !uur ? null : Math.round((100 * uur) / (uur + wakker)), 80, 90), rij('rem', som ? Math.round((100 * fasen[0]) / som) : null, 14, 21), rij('diep', som ? Math.round((100 * fasen[1]) / som) : null, 10, 16),
+      rij('ritme', regelmaat[0]?.maand ?? null, 70, 80), {id: 'wakker', waarde: wakker == null ? null : Math.round(wakker * 60), zone: null}, {id: 'hartslag', waarde: r.hrMin ?? null, tijd: r.hrMinTime ?? null, zone: null}];
   },
 });
 (() => {
@@ -428,5 +431,34 @@ dash.calc('slaapkwaliteit', {
   dash.draw('fasebalk', (el) => {
     const r = rows('laatsteNacht')[0], min = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; }, w = first('slaapkwaliteit', 'id', 'wakker')?.waarde;
     el.replaceChildren(...(r?.rem ? [['--awake', w || 0], ['--rem', min(r.rem)], ['--light', min(r.licht)], ['--deep', min(r.diep)]].filter((q) => q[1]).map(([c, v]) => { const q = h('span'); q.style.cssText = `--color: var(${c}); flex: ${v}`; return q; }) : []));
+  });
+})();
+
+/* ---------- normen die bij jou horen ---------- */
+const waaromLeeg = () => (persoon.leeftijd() < 18 ? 'De lichaamsleeftijd is er vanaf 18 jaar. Het onderzoek erachter gaat over volwassenen.' : !persoon.geslacht() ? 'Kies eerst bij Instellingen welke normen voor jou gelden.' : 'Nog te weinig gegevens.');
+const leeftijdVerschil = (l) => (l.richting === 'gelijk' ? 'Even oud' : l.onder ? (l.echt > 18 ? `Ruim ${F.d0.format(l.echt - 18)} jaar jonger` : 'Jonger dan 18') : `${F.d1.format(l.verschil)} jaar ${l.richting}`);
+(() => {
+  const L = () => rows('lichaamsleeftijd')[0], verschil = leeftijdVerschil;
+  const vast = () => dash.data('lichaamsleeftijd').status === 'error' ? 'Dit kon niet laden.' : null;
+  dash.draw('leeftijdgetal', (el) => { const l = L(); el.textContent = l?.leeftijd == null ? '—' : l.onder ? '<18' : F.d1.format(l.leeftijd); });
+  dash.draw('leeftijdkop', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? verschil(l) : vast() || (l?.reden === 'kies' ? 'Kies je normen' : l?.reden === 'jong' ? 'Vanaf 18 jaar' : 'Nog te weinig gegevens'); });
+  dash.draw('leeftijdsub', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? `${l.richting === 'gelijk' ? 'Als' : 'Dan'} je echte leeftijd van ${l.echt}` : l?.reden === 'weinig' ? 'Er zijn minstens vier metingen nodig' : l?.reden ? 'Tik voor uitleg' : ''; });
+  dash.draw('leeftijdzin', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? (l.onder && l.echt <= 18 ? 'Je komt lager uit dan 18. Lager toont de app niet.' : `${verschil(l)} ${l.richting === 'gelijk' ? 'als' : 'dan'} je echte leeftijd van ${l.echt}.`) : vast() || (l?.reden === 'weinig' || !l ? 'Nog te weinig gegevens. Minstens vier metingen moeten 90 dagen meelopen; bij VO2max zijn drie metingen genoeg.' : waaromLeeg()); });
+  dash.onData(() => { const b = document.querySelector('.kiesnorm'); if (b) b.hidden = L()?.reden !== 'kies'; });
+  const uur = (v) => F[Number.isInteger(v) ? 'd0' : 'd1'].format(v), TEKST = {
+    slaap: () => persoon.slaapMin() + ' uur slaap', stappen: () => F.d0.format(persoon.stapDoel()) + ' stappen', stappenkop: () => 'Stappen, doel ' + F.d0.format(persoon.stapDoel()), nacht: () => `Voor ${uur(persoon.slaapBasis())} uur slaap`, basis: () => uur(persoon.slaapBasis()),
+  };
+  dash.draw('doeltekst', (el) => { el.textContent = TEKST[el.dataset.wat](); });
+  const WHOOP = 'WHOOP, Healthspan-document 2025';
+  dash.draw('mijnnormen', (el) => {
+    const j = persoon.leeftijd(), g = persoon.geslacht(), jong = j < 18, eigen = !!dash.profiel().geslacht, m = persoon.maxHart(), rij = (n, bron, v, e) => h('div', 'row', h('span', '', n, h('span', 'muted', bron)), number(v, e));
+    if (j == null) { el.replaceChildren(h('p', 'muted', 'Vul eerst je geboortemaand in.')); return; }
+    el.replaceChildren(
+      h('p', 'muted', !g ? 'In OpenAthlete staat niet of je man of vrouw bent. Kies bij Instellingen welke normen gelden.' : `Je bent ${j}. De app gebruikt de normen voor ${g === 'man' ? 'mannen' : 'vrouwen'}, ${eigen ? 'zoals je zelf koos' : 'volgens OpenAthlete'}.`),
+      ...(g && !jong ? [rij('VO2max', j < 20 ? WHOOP + ', de norm van 20 jaar' : WHOOP, F.d1.format(persoon.vo2norm(j, g))), rij('Rusthartslag', WHOOP, String(persoon.rustnorm(g)), 'bpm'), rij('Slaapritme', WHOOP + ', op een iets andere maat', '70')] : []),
+      rij('Stappen per dag', jong ? 'Norm voor volwassenen; voor jongeren geeft WHOOP geen getal' : j >= 60 ? WHOOP + '; grens van 60 jaar uit Paluch e.a. 2022' : WHOOP, F.d0.format(persoon.stapDoel())),
+      rij('Slaap, minstens', jong ? 'National Sleep Foundation, 14 tot 17 jaar' : WHOOP, String(persoon.slaapMin()), 'uur'),
+      rij('Training per week', jong ? 'WHO 2020, 60 minuten per dag' : 'WHO 2020, voor alle volwassenen', String(persoon.trainDoel()), 'min'),
+      rij('Maximale hartslag', m ? (m.schatting ? `${m.bron[0].toUpperCase() + m.bron.slice(1)}. Gellish e.a. 2007, zoals bij WHOOP` : 'Uit ' + m.bron) : 'Nog niet bekend', m ? String(m.v) : '—', m ? 'bpm' : ''));
   });
 })();

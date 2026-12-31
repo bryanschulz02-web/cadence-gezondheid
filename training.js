@@ -1,13 +1,11 @@
 // Eén training: kerncijfers, hartslag door de training en de tijd in je eigen hartslagzones. Wordt pas opgehaald als je hem opent.
 (() => {
   const bak = new Map(), KLEUR = [1, 2, 3, 4, 5].map((i) => `var(--zone-${i})`);
-  let zones = null;
   const haal = async (r) => {
     bak.set(r.eventId, {laadt: true});
     try {
       const interval = Math.max(5, Math.min(600, Math.ceil((r.movingMinutes * 60) / 300)));
-      const [st, ctx] = await Promise.all([dash.haal('get_activity_streams', {eventId: r.eventId, channels: ['heartrate'], intervalSeconds: interval}), zones || dash.haal('get_athlete_context', {})]);
-      if (ctx.zones) zones = ctx.zones.filter((z) => z.type === 'HEARTRATE' && z.ranges?.length).sort((a, b) => a.index - b.index).slice(0, 5).map((z) => ({naam: z.name, min: z.ranges[0].min, max: z.ranges[0].max}));
+      const st = await dash.haal('get_activity_streams', {eventId: r.eventId, channels: ['heartrate'], intervalSeconds: interval});
       bak.set(r.eventId, {stap: st.intervalSeconds, t: st.t || [], hart: st.heartrate || []});
     } catch (e) { console.warn('training', e.message); bak.set(r.eventId, {fout: true}); }
     dash.setParams({});
@@ -40,8 +38,9 @@
     f.svg.append(s('text', {x: f.left, y: f.H - 6}, uurmin(r.start, 0)), s('text', {x: f.right, y: f.H - 6, 'text-anchor': 'end'}, uurmin(r.start, eind)));
     probe(el, f, p.map((q) => x(q[0])), (i) => [uurmin(r.start, p[i][0]), p[i][1] + ' bpm']);
   }));
+  dash.draw('zonebron', (el) => { el.textContent = persoon.zones()?.bron || ''; });
   dash.draw('trainingszones', (el) => stand(el, (r, d, p) => {
-    if (!zones?.length) { el.replaceChildren(h('p', 'muted', 'Je hartslagzones zijn niet bekend in OpenAthlete.')); return; }
+    const zones = persoon.zones()?.l; if (!zones?.length) { el.replaceChildren(h('p', 'muted', 'Je hartslagzones zijn nog niet bekend.')); return; }
     const tel = zones.map((z, i) => p.filter(([, q]) => (i === 0 || q >= z.min) && (i === zones.length - 1 || q < zones[i + 1].min)).length * d.stap), som = tel.reduce((a, b) => a + b, 0) || 1;
     el.replaceChildren(...zones.map((z, i) => {
       const laatste = i === zones.length - 1, balk = h('span', 'zonebalk', h('i')); balk.firstChild.style.cssText = `width: ${(100 * tel[i]) / som}%; background: ${KLEUR[i]}`;
