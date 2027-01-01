@@ -98,7 +98,7 @@
   const meet = () => { const m = new Map(); document.querySelectorAll('#app > .page:not([hidden]) .plot').forEach((el) => { if (el.firstElementChild?.matches('svg.chart') && el.clientWidth) m.set(el, [el.clientWidth, el.clientHeight]); }); return m; };
   const paint = () => { queued = false; if (!ready) return; window.tekenbeurten = (window.tekenbeurten || 0) + 1; F.forEach((f) => f()); window.dash.maten = meet(); try { Object.keys(D).forEach(run); } finally { window.dash.maten = null; } notice(); };
   // Kiezen wat je bekijkt verandert de cijfers zelf niet: dan alleen de trendcijfers opnieuw. Een andere dag laat de opgehaalde gegevens staan
-  const KIJK = ['metric', 'periode', 'training', 'gewoonte', 'blik', 'verslag', 'afstand'];
+  const KIJK = ['metric', 'periode', 'training', 'gewoonte', 'blik', 'verslag', 'afstand', 'sport'];
   const vergeet = (p) => { const k = Object.keys(p); if (!k.length || k.some((q) => q !== 'dag' && !KIJK.includes(q))) cache = {}; else if (k.includes('dag')) cache = Object.fromEntries(Object.entries(cache).filter(([id]) => L[id])); else delete cache.trendcijfers; };
   const update = () => { cache = {}; if (!queued) { queued = true; setTimeout(paint, 0); } };
   window.dash = {
