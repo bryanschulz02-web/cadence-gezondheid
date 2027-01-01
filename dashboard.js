@@ -274,8 +274,8 @@ dash.draw('trendlijn', (el) => {
 
 /* ---------- schermen ---------- */
 // Detailschermen liggen als een stapel op een tabblad: pad is wat eronder ligt, parent het scherm waar Terug heen gaat
-const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte', 'rapport', 'dag', 'verslag', 'doelen', 'records', 'lopen', 'loopgroei', 'kalender', 'jaaroverzicht', 'sport'];
-const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', rapport: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed', verslag: 'trends', doelen: 'home', records: 'belasting', lopen: 'belasting', loopgroei: 'lopen', kalender: 'trends', jaaroverzicht: 'trends', sport: 'trends'};
+const TABS = ['home', 'gezondheid', 'trends', 'uitleg'], SCREENS = [...TABS, 'slaap', 'herstel', 'belasting', 'leeftijd', 'stress', 'trend', 'training', 'dagboek', 'dagvragen', 'invloed', 'gewoonte', 'rapport', 'dag', 'verslag', 'doelen', 'records', 'lopen', 'loopgroei', 'kalender', 'jaaroverzicht', 'sport', 'vergelijk'];
+const OUDER = {leeftijd: 'gezondheid', stress: 'gezondheid', rapport: 'gezondheid', trend: 'trends', training: 'belasting', dagvragen: 'dagboek', gewoonte: 'invloed', verslag: 'trends', doelen: 'home', records: 'belasting', lopen: 'belasting', loopgroei: 'lopen', kalender: 'trends', jaaroverzicht: 'trends', sport: 'trends', vergelijk: 'trends'};
 let current = 'home', parent = 'home', pad = [];
 const place = {}, scroller = () => document.scrollingElement;
 // In een browser hoort de terugknop bij de schermen; als app op het beginscherm is er geen terugknop
@@ -291,6 +291,7 @@ const toonScherm = (id) => {
 const open = (id, go, back) => {
   if (id === 'training' && !dash.params().training) id = 'belasting';
   if (id === 'sport' && !dash.params().sport) id = 'trends';
+  if (id === 'vergelijk' && !dash.params().verga) id = 'trends';
   if (id === 'gewoonte' && !dash.params().gewoonte) id = 'invloed';
   const vorige = current; if (go) place[current] = Math.max(0, scroller().scrollTop);
   if (TABS.includes(id)) pad = [];
@@ -314,6 +315,7 @@ document.getElementById('app').addEventListener('click', (e) => {
   if (a.dataset.trend) dash.setParams({metric: a.dataset.trend});
   if (a.dataset.training) dash.setParams({training: Number(a.dataset.training)});
   if (a.dataset.sport) dash.setParams({sport: a.dataset.sport});
+  if (a.dataset.vergelijk) dash.setParams({verga: Number(a.dataset.vergelijk) || a.dataset.vergelijk, vergb: null});
   if (a.dataset.gewoonte) dash.setParams({gewoonte: a.dataset.gewoonte});
   if (a.dataset.boekdag) dash.setParams({boekdag: a.dataset.boekdag});
   open(id, true, 'back' in a.dataset);

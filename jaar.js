@@ -1,7 +1,7 @@
 // Trainingskalender en jaaroverzicht. De trainingen van een jaar worden opgehaald als je ze bekijkt en op dit toestel bewaard.
 (() => {
   const DAG = 864e5, iso = (d) => d.toISOString().slice(0, 10), plus = (d, n) => iso(new Date(Date.parse(d) + n * DAG)), ma = (d) => plus(d, -((new Date(Date.parse(d)).getUTCDay() + 6) % 7)), som = (l, f) => l.reduce((a, r) => a + (f(r) || 0), 0);
-  const VELD = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load', 'maxHeartRate', 'avgPace', 'avgSpeedKmh', 'avgPower', 'rpe'], MAAT = ['HR_REST', 'VO2MAX', 'DAILY_STEPS', 'SLEEP_DURATION'];
+  const VELD = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load', 'maxHeartRate', 'avgPace', 'avgSpeedKmh', 'avgPower', 'rpe', 'elevationGainM'], MAAT = ['HR_REST', 'VO2MAX', 'DAILY_STEPS', 'SLEEP_DURATION'];
   const SOORT = {loop: ['Hardlopen', '--strain'], fiets: ['Fietsen', '--zone-3'], kracht: ['Kracht', '--rem'], wandel: ['Wandelen', '--zone-4'], zwem: ['Zwemmen', '--light'], voetbal: ['Voetbal', '--deep'], overig: ['Overig', '--zone-1']}, BEELD = {loop: 'loop', fiets: 'fiets', kracht: 'kracht', wandel: 'stappen', zwem: 'zwem', voetbal: 'sport', overig: 'sport'};
   // Voetbal dat als hardlopen is opgeslagen, hoort niet bij je loopkilometers; een wandeling wel bij wandelen
   const soort = (r) => (r.sport === 'SOCCER' || /voetbal|soccer|football/i.test(r.name || '') ? 'voetbal' : /RUN/.test(r.sport) ? (window.lopen.isLoop(r) || !r.distanceKm ? 'loop' : 'wandel') : /RIDE|CYCL|VELO/.test(r.sport) ? 'fiets' : isKracht(r) ? 'kracht' : /WALK|HIK|SNOWSHOE/.test(r.sport) ? 'wandel' : /SWIM/.test(r.sport) ? 'zwem' : 'overig');
@@ -11,7 +11,7 @@
   /* ---------- gegevens per jaar ---------- */
   const boek = new Map(), bezig = new Set(), fout = new Set();
   const jaarboek = (j) => {
-    let b = boek.get(j); if (!b) { const o = dash.bewaard('jaarboek:' + j); if (o?.v === 1) { b = {...o, l: o.l.map((r) => Object.fromEntries(VELD.map((k, i) => [k, r[i]])))}; boek.set(j, b); } }
+    let b = boek.get(j); if (!b) { const o = dash.bewaard('jaarboek:' + j); if (o?.v === 2) { b = {...o, l: o.l.map((r) => Object.fromEntries(VELD.map((k, i) => [k, r[i]])))}; boek.set(j, b); } }
     // Het lopende jaar elke dag opnieuw, een oud jaar een keer per maand: soms komt er later nog iets bij
     const oud = !b || (b.op !== einde() && (j === einde().slice(0, 4) || b.op <= plus(einde(), -30) || b.op <= `${j}-12-31`)); if (oud && !bezig.has(j) && !fout.has(j)) laad(j); return b;
   };
@@ -21,7 +21,7 @@
       const deel = (van, tot) => (van > e ? {activities: []} : dash.haal('get_activities', {from: van, to: tot < e ? tot : e, limit: 300})), tot = `${j}-12-31` < e ? `${j}-12-31` : e;
       const [a, b, m] = await Promise.all([deel(`${j}-01-01`, `${j}-06-30`), deel(`${j}-07-01`, `${j}-12-31`), dash.haal('get_metrics', {from: `${j}-01-01`, to: tot, types: MAAT})]);
       const l = [...dash.lader('activiteiten', b), ...dash.lader('activiteiten', a)].filter((r) => r.date?.slice(0, 4) === j), dagen = dash.lader('halfjaar', m).filter((r) => r.date.slice(0, 4) === j), v = (k) => dagen.filter((r) => r[k] != null), gem = (q, k) => (q.length ? som(q, (r) => r[k]) / q.length : null), rand = (k) => { const q = v(k); if (q.length < 20) return null; const begin = q.filter((r) => r.date < plus(q[0].date, 28)), slot = q.filter((r) => r.date > plus(q[q.length - 1].date, -28)); return q[q.length - 1].date < plus(q[0].date, 56) ? null : {van: gem(begin, k), tot: gem(slot, k), sinds: q[0].date}; };
-      const o = {v: 1, op: e, maat: {stappen: som(v('DAILY_STEPS'), (r) => r.DAILY_STEPS), stapdagen: v('DAILY_STEPS').length, slaap: gem(v('SLEEP_DURATION'), 'SLEEP_DURATION'), nachten: v('SLEEP_DURATION').length, vo2: rand('VO2MAX'), rust: rand('HR_REST')}};
+      const o = {v: 2, op: e, maat: {stappen: som(v('DAILY_STEPS'), (r) => r.DAILY_STEPS), stapdagen: v('DAILY_STEPS').length, slaap: gem(v('SLEEP_DURATION'), 'SLEEP_DURATION'), nachten: v('SLEEP_DURATION').length, vo2: rand('VO2MAX'), rust: rand('HR_REST')}};
       boek.set(j, {...o, l}); dash.bewaar('jaarboek:' + j, {...o, l: l.map((r) => VELD.map((k) => r[k]))});
     } catch (e_) { console.warn('jaar ' + j, e_.message); fout.add(j); }
     bezig.delete(j); dash.setParams({afstand: dash.params().afstand});
@@ -72,7 +72,8 @@
     el.replaceChildren(...r.map((q) => { const a = h('a', 'row'), i = icon(BEELD[q.k]), km = somkm(q.nu), min = som(q.nu, (o) => o.movingMinutes); i.style.color = verf(q.k); if (q.k === 'loop') a.href = '#lopen'; else { a.href = '#sport'; a.dataset.sport = q.k; } a.append(i, h('span', 'sportnaam', SOORT[q.k][0], h('span', 'muted onderregel', q.nu.length ? `${q.nu.length} keer in 4 weken` : `Laatst op ${when(q.laatst)}`)), q.nu.length && (KM.includes(q.k) && km ? true : min) ? (KM.includes(q.k) && km ? number(afstand(km), 'km') : number(...duurt(min))) : '', icon('rechts')); return a; }));
   });
   // Eén sport: twaalf maanden terug, verdeeld over twee jaarboeken
-  const sportdata = () => { const e = einde(), van = plus(e, -364), j = e.slice(0, 4), nu = trainingen(van > `${j}-01-01` ? van : `${j}-01-01`, e), toen = van < `${j}-01-01` ? trainingen(van, `${Number(j) - 1}-12-31`) : {l: [], klaar: true}, k = dash.params().sport; return {k, e, klaar: nu.klaar && toen.klaar, fout: nu.fout ? j : toen.fout ? String(Number(j) - 1) : null, l: [...toen.l, ...nu.l].filter((r) => soort(r) === k).sort((a, b) => (a.start < b.start ? 1 : -1))}; };
+  const sportdata = (k = dash.params().sport) => { const e = einde(), van = plus(e, -364), j = e.slice(0, 4), nu = trainingen(van > `${j}-01-01` ? van : `${j}-01-01`, e), toen = van < `${j}-01-01` ? trainingen(van, `${Number(j) - 1}-12-31`) : {l: [], klaar: true}; return {k, e, klaar: nu.klaar && toen.klaar, fout: nu.fout ? j : toen.fout ? String(Number(j) - 1) : null, l: [...toen.l, ...nu.l].filter((r) => soort(r) === k).sort((a, b) => (a.start < b.start ? 1 : -1))}; };
+  window.sportsoort = soort; window.sportjaar = sportdata;
   const inkm = (g) => KM.includes(g.k) && somkm(g.l) > 0, maat = (g, l) => (inkm(g) ? somkm(l) : som(l, (r) => r.movingMinutes) / 60);
   dash.draw('sporttitel', (el) => { const k = dash.params().sport; if (k) el.textContent = SOORT[k][0]; });
   dash.draw('sportdelen', (el) => {
@@ -82,6 +83,7 @@
     const toon = (v) => (u === 'km' ? [afstand(v), 'km'] : duurt(v * 60)), tekst = (v) => toon(v).join(' '), vak = (n, v, e_, onder) => h('div', '', h('span', 'muted', n), number(v, e_), onder ? h('span', 'muted onderregel', onder) : ''), snel = k === 'fiets' ? l.filter((r) => r.avgSpeedKmh && r.distanceKm >= 5) : [], uit = [];
     uit.push(h('section', 'card', h('div', 'card-head', h('h2', 'label', u === 'km' ? 'Kilometers per week' : 'Uren per week'), h('span', 'muted', 'Laatste 12 weken')), l[0].date >= plus(ma(e), -77) ? plot : h('p', 'muted', `De laatste 12 weken niet gedaan. De laatste keer was op ${when(l[0].date, {day: 'numeric', month: 'long'})}.`), h('div', 'feiten', vak('Deze maand', ...toon(maat(g, nu)), toen.length ? `${tekst(maat(g, toen))} vorige maand op dezelfde dag` : nu.length ? `${nu.length} keer` : 'Nog niet gedaan'), vak('Laatste 12 maanden', ...toon(maat(g, l)), `${l.length} keer`), maat(g, [langst]) ? vak('Langste', ...toon(maat(g, [langst])), when(langst.date)) : '', snel.length > 2 ? vak('Gemiddelde snelheid', F.d1.format(somkm(snel) / (som(snel, (r) => r.movingMinutes) / 60)), 'km/u', 'Ritten vanaf 5 km') : '', reeks ? vak('Weken op rij', String(reeks), reeks === 1 ? 'week' : 'weken') : '')));
     if (k === 'kracht' && !document.getElementById('recordkaart')?.hidden) { const a = h('a', 'row', h('span', '', 'Records en 1RM', h('span', 'muted onderregel', 'Je zwaarste sets uit Cadence')), icon('rechts')); a.href = '#records'; uit.push(h('section', 'card list', a)); }
+    if (k === 'fiets' && l.filter(window.vergelijkbaar).length > 1) { const a = h('a', 'row', h('span', '', 'Vergelijk twee ritten', h('span', 'muted onderregel', 'Bij dezelfde hartslag, naast elkaar')), icon('rechts')); a.href = '#vergelijk'; a.dataset.vergelijk = 'fiets'; uit.push(h('section', 'card list', a)); }
     const echt = l.filter((r) => r.eventId).slice(0, 8); if (echt.length) uit.push(h('section', 'card', h('h2', 'label verslagkop', 'Laatste trainingen'), h('div', 'kaldag', ...echt.map((r) => training(r, true)))));
     el.replaceChildren(...uit); if (plot.isConnected) dash.draw('sportweken');
   });

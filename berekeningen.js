@@ -23,7 +23,7 @@ dash.loader('activiteiten', {
   description: 'Neemt de lijst met activiteiten uit het antwoord.',
   fn: ({answer}) => {
     if (!answer || !Array.isArray(answer.activities)) throw new Error('OpenAthlete gaf geen activiteiten terug.');
-    const cols = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load', 'maxHeartRate', 'avgPace', 'avgSpeedKmh', 'avgPower', 'rpe'];
+    const cols = ['eventId', 'date', 'start', 'name', 'sport', 'movingMinutes', 'distanceKm', 'avgHeartRate', 'load', 'maxHeartRate', 'avgPace', 'avgSpeedKmh', 'avgPower', 'rpe', 'elevationGainM'];
     return {columns: cols, truncated: !!answer.truncated, rows: answer.activities.map((a) => Object.fromEntries(cols.map((c) => [c, a[c] ?? null])))};
   },
 });

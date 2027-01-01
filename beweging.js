@@ -96,7 +96,7 @@
     const back = 'back' in a.dataset, id = doel(a);
     if (id === current && a.dataset.boekdag) return; // andere dag in het dagboek
     if (id === current && !a.dataset.trend) { e.preventDefault(); e.stopPropagation(); scrollTo({top: 0, behavior: rustig.matches ? 'auto' : 'smooth'}); return; }
-    if (!TABS.includes(current) && id === parent && !a.dataset.trend && telefoon()) { e.preventDefault(); e.stopPropagation(); eruit(back); return; }
+    if (!TABS.includes(current) && id === parent && !a.dataset.trend && !a.dataset.vergelijk && telefoon()) { e.preventDefault(); e.stopPropagation(); eruit(back); return; }
     voor = {id: current, dicht: ingeklapt(), beeld: telefoon() && !TABS.includes(id) ? beeld(current, scrollY) : null};
   }, true);
   document.addEventListener('click', (e) => {
