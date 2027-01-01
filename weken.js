@@ -62,7 +62,7 @@
   };
   // sleutel, naam, wat is goed (1 hoger, -1 lager, 0 geen oordeel), vanaf welk verschil het telt
   const RIJEN = [['Herstel en lichaam', [['herstel', 1, 3], ['HRV_LAST_NIGHT_AVG', 1, 3], ['HR_REST', -1, 1], ['RESPIRATION_RATE_AVG', 0, 0.5]]], ['Slaap', [['SLEEP_DURATION', 1, 0.17], ['SLEEP_SCORE', 1, 3], ['GEHAALD', 1, 3], ['rem', 0, 0.1], ['diep', 0, 0.1]]], ['Belasting', [['INSPANNING', 0, 1], ['DAILY_STEPS', 1, 500]]]];
-  const midden = (p, k) => { if (!p) return null; const v = p.dagen.map((r) => r[k]).filter((q) => q != null); return v.length >= (p.loopt ? Math.max(1, Math.min(kijk.soort === 'week' ? 3 : 10, Math.ceil(p.dagen.length * 0.6))) : kijk.soort === 'week' ? 3 : 10) ? gem(v) : null; };
+  const midden = (p, k) => { if (!p) return null; const v = p.dagen.filter((r) => !persoon.loopt(r.date, k)).map((r) => r[k]).filter((q) => q != null); return v.length >= (p.loopt ? Math.max(1, Math.min(kijk.soort === 'week' ? 3 : 10, Math.ceil(p.dagen.length * 0.6))) : kijk.soort === 'week' ? 3 : 10) ? gem(v) : null; };
   const afgerond = (k, v) => { const f = M[k].fmt === 'uur' ? 60 : M[k].fmt === 'd1' || M[k].fmt === 's1' ? 10 : 1; return Math.round(v * f) / f; };
   const eenheid = (k) => (M[k].eenheid === '%' ? '%' : M[k].eenheid ? ' ' + M[k].eenheid : ''), tekst = (k, v) => F[M[k].fmt].format(v);
   const pijl = (d, goed, t) => h('span', 'tverschil ' + (!goed || !d ? '' : d * goed > 0 ? 'goed' : 'slecht'), d ? (d > 0 ? '▲ ' : '▼ ') + t : 'gelijk');

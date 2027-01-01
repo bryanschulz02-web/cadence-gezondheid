@@ -462,12 +462,13 @@ const leeftijdVerschil = (l) => (l.richting === 'gelijk' ? 'Even oud' : l.onder 
   };
   dash.draw('doeltekst', (el) => { el.textContent = TEKST[el.dataset.wat](); });
   const WHOOP = 'WHOOP, Healthspan-document 2025';
+  dash.draw('rustuitleg', (el) => { const r = persoon.rustverschil(), s = r.v + (r.v === 1 ? ' slag' : ' slagen'); el.textContent = r.eigen ? `Bij jou scheelt dat ${s}, gemeten over je eigen nachten. De norm is daarop aangepast.` : `De norm is daarom ${s} lager gezet. Dat getal komt van nachten van één persoon. Met 14 nachten van jezelf rekent de app met je eigen verschil.`; });
   dash.draw('mijnnormen', (el) => {
     const j = persoon.leeftijd(), g = persoon.geslacht(), jong = j < 18, eigen = !!dash.profiel().geslacht, m = persoon.maxHart(), rij = (n, bron, v, e) => h('div', 'row', h('span', '', n, h('span', 'muted', bron)), number(v, e));
     if (j == null) { el.replaceChildren(h('p', 'muted', 'Vul eerst je geboortemaand in.')); return; }
     el.replaceChildren(
       h('p', 'muted', !g ? 'In OpenAthlete staat niet of je man of vrouw bent. Kies bij Instellingen welke normen gelden.' : `Je bent ${j}. De app gebruikt de normen voor ${g === 'man' ? 'mannen' : 'vrouwen'}, ${eigen ? 'zoals je zelf koos' : 'volgens OpenAthlete'}.`),
-      ...(g && !jong ? [rij('VO2max', j < 20 ? WHOOP + ', de norm van 20 jaar' : WHOOP, F.d1.format(persoon.vo2norm(j, g))), rij('Rusthartslag', WHOOP, String(persoon.rustnorm(g)), 'bpm'), rij('Slaapritme', WHOOP + ', op een iets andere maat', '70')] : []),
+      ...(g && !jong ? [rij('VO2max', j < 20 ? WHOOP + ', de norm van 20 jaar' : WHOOP, F.d1.format(persoon.vo2norm(j, g))), rij('Rusthartslag', `${WHOOP}: ${persoon.rustnorm(g)} in je slaap, omgerekend naar je laagste halfuur`, String(persoon.rustgrens(g)), 'bpm'), rij('Slaapritme', WHOOP + ', op een iets andere maat', '70')] : []),
       rij('Stappen per dag', jong ? 'Norm voor volwassenen; voor jongeren geeft WHOOP geen getal' : j >= 60 ? WHOOP + '; grens van 60 jaar uit Paluch e.a. 2022' : WHOOP, F.d0.format(persoon.stapDoel())),
       rij('Slaap, minstens', jong ? 'National Sleep Foundation, 14 tot 17 jaar' : WHOOP, String(persoon.slaapMin()), 'uur'),
       rij('Training per week', jong ? 'WHO 2020, 60 minuten per dag' : 'WHO 2020, voor alle volwassenen', String(persoon.trainDoel()), 'min'),
