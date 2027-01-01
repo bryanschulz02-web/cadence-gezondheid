@@ -45,21 +45,23 @@
     // Gellish e.a. 2007, niet-lineair, zoals WHOOP. Een hogere hartslag telt pas als twee trainingen hem bevestigen (binnen 3 slagen)
     schatting(j = persoon.leeftijd()) {
       if (j == null) return null; const g = Math.round(192 - 0.007 * j * j), uniek = []; // twee opnames van dezelfde training bevestigen elkaar niet
-      lijst('activiteiten').filter((r) => r.maxHeartRate > g && r.maxHeartRate <= 220).sort((a, b) => b.maxHeartRate - a.maxHeartRate).forEach((r) => { if (!uniek.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) uniek.push(r); });
+      (lijst('trainingen').length ? lijst('trainingen') : lijst('activiteiten')).filter((r) => r.maxHeartRate > g && r.maxHeartRate <= 220).sort((a, b) => b.maxHeartRate - a.maxHeartRate).forEach((r) => { if (!uniek.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) uniek.push(r); });
       const top = uniek.map((r) => r.maxHeartRate), i = top.findIndex((v, k) => k < top.length - 1 && v - top[k + 1] <= 3);
       return i < 0 ? {v: g, gemeten: false} : {v: top[i], gemeten: true};
     },
     maxHart() {
       const eigen = dash.profiel().maxHartslag; if (eigen) return {v: eigen, bron: 'je eigen instelling'};
-      const oa = lijst('metingen').map((r) => r.HR_MAX).filter((v) => v != null).pop() ?? atleet()?.hrMax; if (oa) return {v: oa, bron: 'OpenAthlete'};
-      const s = persoon.schatting(); return s && {v: s.v, bron: s.gemeten ? 'schatting, bijgesteld met je trainingen' : 'schatting op je leeftijd', schatting: true};
+      const oa = lijst('metingen').map((r) => r.HR_MAX).filter((v) => v != null).pop() ?? atleet()?.hrMax, s = persoon.schatting();
+      // Haalde je in het laatste half jaar in twee trainingen meer dan OpenAthlete weet, dan is dat maximum te laag
+      if (oa) return s?.gemeten && s.v > oa ? {v: s.v, bron: 'je hoogste gemeten hartslag'} : {v: oa, bron: 'OpenAthlete'};
+      return s && {v: s.v, bron: s.gemeten ? 'schatting, bijgesteld met je trainingen' : 'schatting op je leeftijd', schatting: true};
     },
-    // Zones van WHOOP: 40, 60, 70, 80 en 90% van je hartslagreserve. Alleen als OpenAthlete geen zones heeft
+    // Zones van WHOOP: 40, 60, 70, 80 en 90% van je hartslagreserve, met dezelfde grenzen als de trainingsminuten.
+    // De standaardzones van OpenAthlete gaan niet uit van je rusthartslag en vallen daardoor te laag uit; alleen gebruiken als er verder niets is
     zones() {
-      const oa = atleet()?.zones; if (oa?.length) return {bron: 'Zones uit OpenAthlete', l: oa};
-      const r = lijst('halfjaar').map((q) => q.HR_REST).filter((v) => v != null), max = persoon.maxHart(); if (!r.length || !max) return null;
-      const rust = r.reduce((a, v) => a + v, 0) / r.length, op = [0.4, 0.6, 0.7, 0.8, 0.9].map((d) => Math.round(rust + d * (max.v - rust)));
-      return {bron: max.schatting ? 'Berekend met een geschatte maximale hartslag' : 'Berekend uit je hartslagreserve', l: op.map((min, i) => ({naam: 'Zone ' + (i + 1), min: i ? min : 0, max: i < 4 ? op[i + 1] - 1 : max.v}))};
+      const r = lijst('halfjaar').map((q) => q.HR_REST).filter((v) => v != null), max = persoon.maxHart(), oa = atleet()?.zones; if (!r.length || !max) return oa?.length ? {bron: 'Zones uit OpenAthlete', l: oa} : null;
+      const rust = Math.round(r.reduce((a, v) => a + v, 0) / r.length), op = [0.4, 0.6, 0.7, 0.8, 0.9].map((d) => Math.ceil(rust + d * (max.v - rust)));
+      return {bron: `${max.schatting ? 'Geschat maximum' : 'Maximum'} ${max.v} bpm`, l: op.map((min, i) => ({naam: 'Zone ' + (i + 1), min: i ? min : 0, max: i < 4 ? op[i + 1] - 1 : max.v}))};
     },
     // Zonder maximale hartslag of rusthartslag kan OpenAthlete een training niet meetellen
     mistHartslag: () => { const a = atleet(); return !!a && (a.hrMax == null || a.hrRust == null); },

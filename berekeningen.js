@@ -90,7 +90,7 @@ dash.loader('trainingen', {
   description: 'Neemt per activiteit de datum, starttijd, minuten en hartslag.',
   fn: ({answer}) => {
     if (!answer || !Array.isArray(answer.activities)) throw new Error('OpenAthlete gaf geen activiteiten terug.');
-    const cols = ['eventId', 'date', 'start', 'sport', 'movingMinutes', 'avgHeartRate', 'load', 'rpe'];
+    const cols = ['eventId', 'date', 'start', 'sport', 'movingMinutes', 'avgHeartRate', 'load', 'rpe', 'maxHeartRate'];
     return {columns: cols, truncated: !!answer.truncated, rows: answer.activities.map((a) => Object.fromEntries(cols.map((c) => [c, a[c] ?? null])))};
   },
 });
@@ -136,25 +136,28 @@ dash.calc('regelmaat', {
 });
 dash.calc('grenzen', {
   title: 'Hartslaggrenzen',
-  description: '40% en 60% van je hartslagreserve. Rust is je gemiddelde van een half jaar; je maximum komt uit de instellingen, uit OpenAthlete of uit een schatting op leeftijd.',
+  description: '40%, 60% en 80% van je hartslagreserve. Rust is je gemiddelde van een half jaar; je maximum komt uit de instellingen, uit OpenAthlete of uit een schatting op leeftijd.',
   inputs: ['halfjaar', 'metingen'],
   fn: (halfjaar, metingen) => {
     const rust = halfjaar.map((r) => r.HR_REST).filter((v) => v != null), max = persoon.maxHart()?.v;
     if (!rust.length || !max) return [];
     const r = Math.round(rust.reduce((t, v) => t + v, 0) / rust.length);
-    return [{matig: r + 0.4 * (max - r), zwaar: r + 0.6 * (max - r)}];
+    return [{matig: r + 0.4 * (max - r), zwaar: r + 0.6 * (max - r), top: r + 0.8 * (max - r)}];
   },
 });
 dash.calc('trainingsminuten', {
   title: 'Trainingsminuten per activiteit',
-  description: 'Matig vanaf 40% en zwaar vanaf 60% van je hartslagreserve op basis van de gemiddelde hartslag. Activiteiten die binnen 10 minuten van elkaar starten tellen één keer.',
+  description: 'Matig vanaf 40% en zwaar vanaf 60% van je hartslagreserve, per minuut geteld. Is alleen de gemiddelde hartslag bekend, dan telt de hele training op dat gemiddelde. Activiteiten die binnen 10 minuten van elkaar starten tellen één keer.',
   inputs: ['trainingenTot', 'grenzen'],
   fn: (trainingen, grenzen) => {
     if (!grenzen.length) return []; // zonder rusthartslag is niet te zeggen hoe zwaar een training was
-    const {matig, zwaar} = grenzen[0], kept = [];
+    const {matig, zwaar, top} = grenzen[0], kept = [];
     const known = trainingen.filter((r) => r.avgHeartRate != null && r.movingMinutes > 0).sort((a, b) => b.movingMinutes - a.movingMinutes);
     for (const r of known) if (!kept.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) kept.push(r);
-    return kept.map((r) => ({eventId: r.eventId, date: r.date, matig: r.avgHeartRate >= matig && r.avgHeartRate < zwaar ? r.movingMinutes : 0, zwaar: r.avgHeartRate >= zwaar ? r.movingMinutes : 0})).sort((a, b) => (a.date < b.date ? -1 : 1));
+    return kept.map((r) => {
+      const z = window.zonetijd?.(r.eventId, grenzen[0]), h = r.avgHeartRate, m = r.movingMinutes, [a, b, t] = (z || [h >= matig && h < zwaar ? m : 0, h >= zwaar && h < top ? m : 0, h >= top ? m : 0]).map(Math.round);
+      return {eventId: r.eventId, date: r.date, matig: a, zwaar: b + t, rustig: a + b, top: t, geschat: !z};
+    }).sort((a, b) => (a.date < b.date ? -1 : 1));
   },
 });
 dash.calc('trainingstijd', {

@@ -128,7 +128,7 @@
     $('v-maand').value = p.maand || ''; $('v-jaar').value = p.jaar || ''; $('v-max').value = p.maxHartslag || ''; $('v-sleutel').value = '';
     const jaar = Number(day(0).slice(0, 4)), oa = persoon.uitOpenAthlete(), hart = p.maxHartslag ? null : has && p.jaar ? persoon.maxHart() : null; $('v-jaar').max = jaar - 14; $('v-jaar').min = jaar - 101;
     $('v-geslacht').options[0].textContent = oa ? `Volgens OpenAthlete: ${naamVan[oa]}` : has && persoon.atleet() ? 'Maak een keuze' : 'Volgens OpenAthlete'; $('v-geslacht').value = p.geslacht || '';
-    $('v-maxnu').textContent = hart ? `Nu ${hart.v}, uit ${hart.bron}.`.replace('uit schatting', 'een schatting') : 'Leeg: dan geldt de waarde uit OpenAthlete, en anders een schatting op je leeftijd.';
+    $('v-maxnu').textContent = hart ? `Nu ${hart.v}, uit ${hart.bron}.`.replace('uit schatting', 'een schatting') : 'Leeg: dan geldt de waarde uit OpenAthlete of je hoogste gemeten hartslag, en anders een schatting op je leeftijd.';
     $('v-sleutel').placeholder = has ? 'Opgeslagen, leeg laten om te houden' : 'oa_pat_…';
     const n = store.get('bedtijden'); $('v-stand').textContent = n?.length ? `${n.length} nachten, tot en met ${n[n.length - 1].date}` : 'Nog geen bestand';
     $('v-stappen').open = !has; $('v-terug').hidden = !(has && p.jaar); $('v-wis').hidden = !has; $('v-fout').textContent = ''; window.koppeling?.toon(); scrollTo(0, 0);

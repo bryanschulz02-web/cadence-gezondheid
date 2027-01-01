@@ -188,7 +188,7 @@
       <p class="muted">Training, stappen, rusthartslag en VO2max hangen samen: wie veel traint, heeft vaak ook een lagere rusthartslag. WHOOP haalt die overlap eruit, maar deelt de getallen niet. Hier tellen die vier daarom voor 60%. Dat is een eigen ijking: zo komt de app het dichtst bij de vier voorbeelden met uitkomst in het document van WHOOP, gemiddeld 0,8 jaar ernaast.</p>
       <p class="muted">WHOOP meet je rusthartslag gemiddeld in je slaap. Een horloge zoals dat van Garmin geeft je laagste halfuur, en dat ligt lager. <span data-draw="rustuitleg"></span></p>
       <p class="muted"> Geen medische meting. Uitleg van <a href="https://support.whoop.com/s/article/Healthspan-WHOOP-Age-Pace-of-Aging-Guide" target="_blank" rel="noopener">WHOOP</a>.</p></details>
-    <details class="card" id="u-data" open><summary class="label">Gegevens</summary><p class="muted">Alles komt live uit OpenAthlete, ook je bed- en opstaantijden als je horloge die doorgeeft. Mist er iets, zoals HRV, slaapscore of VO2max, dan zie je een streepje of dat er nog te weinig gegevens zijn. Slaapkwaliteit: efficiëntie vanaf 90% en slaapritme vanaf 80 is goed, zoals bij WHOOP. REM vanaf 21% en diep vanaf 16% is een vuistregel. Die geldt voor elke leeftijd, want onderzoek bij gezonde volwassenen vond geen duidelijk verschil in REM en diepe slaap door leeftijd. Je sleutel en cijfers staan alleen op dit toestel. Trainingen die binnen 10 minuten van elkaar starten, tellen als één training. Zware minuten tellen dubbel, zoals in de beweegrichtlijn.</p><button type="button" class="knop" data-instellen>Instellingen</button></details>
+    <details class="card" id="u-data" open><summary class="label">Gegevens</summary><p class="muted">Alles komt live uit OpenAthlete, ook je bed- en opstaantijden als je horloge die doorgeeft. Mist er iets, zoals HRV, slaapscore of VO2max, dan zie je een streepje of dat er nog te weinig gegevens zijn. Slaapkwaliteit: efficiëntie vanaf 90% en slaapritme vanaf 80 is goed, zoals bij WHOOP. REM vanaf 21% en diep vanaf 16% is een vuistregel. Die geldt voor elke leeftijd, want onderzoek bij gezonde volwassenen vond geen duidelijk verschil in REM en diepe slaap door leeftijd. Je sleutel en cijfers staan alleen op dit toestel. Trainingen die binnen 10 minuten van elkaar starten, tellen als één training. Zware minuten tellen dubbel, zoals in de beweegrichtlijn. De app telt per minuut, met de hartslag die je horloge tijdens de training opnam. Is alleen je gemiddelde bekend, dan telt de hele training daarop.</p><button type="button" class="knop" data-instellen>Instellingen</button></details>
   </div>
 </section>
 
@@ -342,6 +342,7 @@
         <div class="card-head"><h2 class="label">Trainingsminuten</h2><span class="muted"><span data-draw="val" data-source="dezeWeek" data-field="minuten" data-row="0" data-fmt="d0">—</span> min, doel 150 tot 300</span></div>
         <div class="plot dash-skeleton" data-draw="week" data-source="weekopbouw"></div>
       </section>
+      <section class="card" id="zoneweek"><div class="card-head"><h2 class="label">Tijd in hartslagzones</h2><span class="muted">7 dagen</span></div><div data-draw="zoneweek"></div></section>
       <section class="card" id="fitheid">
         <div class="card-head"><h2 class="label">Fitheid en vermoeidheid</h2><a class="more" href="#trend" data-trend="fitness">Trend <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rechts"/></svg></a></div>
         <div class="grafieklegenda" data-draw="minilegenda" data-metric="fitness" data-days="180"></div><div class="plot dash-skeleton" data-draw="mini" data-metric="fitness" data-days="180" data-source="belastingTot"></div>
@@ -402,6 +403,7 @@
 <script src="route.js"></script>
 <script src="jaar.js"></script>
 <script src="vergelijk.js"></script>
+<script src="zones.js"></script>
 <script src="beweging.js"></script>
 </body>
 </html>

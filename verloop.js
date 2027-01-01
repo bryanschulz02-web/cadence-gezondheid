@@ -45,7 +45,7 @@
 
   /* ---------- verloop: elke week opnieuw uitgerekend over het half jaar ervoor ---------- */
   let geheugen = [];
-  const ID = ['jaar', 'jaartrainingen', 'bedtijden', 'metingen'], sleutelNu = () => [days()[days().length - 1], persoon.geslacht(), JSON.stringify(dash.profiel()), ...ID.map((id) => dash.ruw(id))], gelijk = (a, b) => !!a && a.every((v, i) => v === b[i]);
+  const ID = ['jaar', 'jaartrainingen', 'bedtijden', 'metingen'], sleutelNu = () => [days()[days().length - 1], persoon.geslacht(), JSON.stringify(dash.profiel()), window.zoneversie?.(), ...ID.map((id) => dash.ruw(id))], gelijk = (a, b) => !!a && a.every((v, i) => v === b[i]);
   function* reken() {
     const sleutel = sleutelNu(), eind = sleutel[0], uit = [], [jaar, tr, bed, met] = ID.map((id) => dash.data(id).data || []), R = dash.bereken;
     if (eind) for (let w = 26; w >= 0; w--) {
