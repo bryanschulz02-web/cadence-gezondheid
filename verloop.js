@@ -4,6 +4,8 @@
   dash.loader('jaar', {description: 'Metingen van een jaar, voor het verloop.', fn: ({answer}) => ({rows: dash.lader('halfjaar', answer)})});
   dash.loader('jaartrainingen', {description: 'Trainingen van een jaar, voor het verloop.', fn: ({answer}) => ({rows: dash.lader('trainingen', answer)})});
   dash.loader('vet', {description: 'Vetpercentage van een half jaar, van je weegschaal of met de hand ingevuld.', fn: ({answer}) => ({rows: [...new Map(((answer.series || []).find((r) => r.type === 'BODY_FAT')?.values || []).filter((r) => r.value > 2 && r.value < 70).map((r) => [r.date, {date: r.date, v: r.value}])).values()].sort((a, b) => (a.date < b.date ? -1 : 1))})});
+  window.vetreeks = () => (dash.ruw('vet') ? rows('vet') : []);
+  dash.onData(() => { if (persoon.leeftijd() >= 18 && dash.data('halfjaar').status === 'ok') dash.eens('vet'); });
   /* ---------- schalen ---------- */
   const min = (v) => { const m = Math.round(v); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
   const SCHAAL = {

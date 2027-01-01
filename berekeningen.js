@@ -270,7 +270,8 @@ dash.calc('bijdragen', {
       const duur = (dagen) => { let som = 0, n = 0; rows.forEach((r, i) => { const d = Math.min(r.ago + 1, dagen) - Math.min(i < rows.length - 1 ? rows[i + 1].ago + 1 : 0, dagen); som += d * r.v; n += d; }); return som / n; };
       return rij(metric, naam, metric === 'VO2MAX' ? duur(Infinity) : mean(rows), metric === 'VO2MAX' ? duur(30) : mean(month), rows[rows.length - 1].v);
     });
-    const vet = reeks('BODY_FAT').filter((r) => r.v > 2 && r.v < 70), vetmaand = vet.filter((r) => r.ago < 30);
+    // Vet komt apart binnen (bij het verloop zit het in de rijen). Is het er nog niet, dan telt het alleen nog niet mee
+    const los = halfjaar.some((r) => 'BODY_FAT' in r) ? null : window.vetreeks?.() || [], vet = (los ? los.filter((r) => r.date >= halfjaar[0].date && Date.parse(r.date) <= end).map((r) => ({v: r.v, ago: (end - Date.parse(r.date)) / 864e5})) : reeks('BODY_FAT')).filter((r) => r.v > 2 && r.v < 70), vetmaand = vet.filter((r) => r.ago < 30);
     return [...uit, rij('REGELMAAT', 'Slaapritme', regelmaat[0].half, regelmaat[0].maand), rij('ZONE13', 'Hartslagzone 1 tot 3', zones[0].rustig.half, zones[0].rustig.maand), rij('ZONE45', 'Hartslagzone 4 en 5', zones[0].top.half, zones[0].top.maand), rij('KRACHT', 'Krachttraining', kracht[0].half, kracht[0].maand),
       vet.length ? rij('VETVRIJ', 'Vetvrije massa', 100 - mean(vet), 100 - mean(vetmaand.length ? vetmaand : vet)) : rij('VETVRIJ', 'Vetvrije massa', null, null)];
   },

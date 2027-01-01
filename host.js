@@ -13,7 +13,7 @@
 
   /* ---------- OpenAthlete ---------- */
   const SOURCES = {
-    halfjaar: () => ['get_metrics', {from: P.half, types: ['HRV_LAST_NIGHT_AVG', 'HR_REST', 'VO2MAX', 'SLEEP_DURATION', 'SLEEP_SCORE', 'DAILY_STEPS', 'SLEEP_DEEP_DURATION', 'SLEEP_REM_DURATION', 'SLEEP_LIGHT_DURATION', 'RESPIRATION_RATE_AVG', 'BODY_FAT']}],
+    halfjaar: () => ['get_metrics', {from: P.half, types: ['HRV_LAST_NIGHT_AVG', 'HR_REST', 'VO2MAX', 'SLEEP_DURATION', 'SLEEP_SCORE', 'DAILY_STEPS', 'SLEEP_DEEP_DURATION', 'SLEEP_REM_DURATION', 'SLEEP_LIGHT_DURATION', 'RESPIRATION_RATE_AVG']}], // OpenAthlete neemt hoogstens 10 soorten per keer aan
     metingen: () => ['get_metrics', {types: ['SLEEP_DURATION', 'SLEEP_SCORE', 'HRV_LAST_NIGHT_AVG', 'HR_REST', 'DAILY_STEPS', 'STRESS_AVERAGE', 'HR_MAX', 'SLEEP_AWAKE_DURATION', 'DAILY_CALORIES', 'HR_AVG_DAILY']}],
     stresszones: () => ['get_metrics', {types: ['STRESS_REST_DURATION', 'STRESS_LOW_DURATION', 'STRESS_MEDIUM_DURATION', 'STRESS_HIGH_DURATION']}],
     belasting: () => ['get_training_load', {daily: true, to: P.end}],
