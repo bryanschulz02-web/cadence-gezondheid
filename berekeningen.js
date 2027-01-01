@@ -108,19 +108,19 @@ dash.calc('slaaptijden', {
 });
 dash.calc('regelmaatPerDag', {
   title: 'Regelmaat van nacht op nacht',
-  description: 'Sleep Regularity Index: het deel van de dag waarin je op twee opeenvolgende dagen op dezelfde tijd sliep of wakker was. 100 is elke dag gelijk. Wakker liggen en dutjes tellen niet mee.',
+  description: 'Zoals WHOOP het omschrijft: het deel van de dag waarin je sliep of wakker was op dezelfde tijd als in de vier nachten ervoor. De vorige nacht telt het zwaarst (4, 3, 2, 1; eigen keuze). Wakkere momenten tellen mee als 10% van de nacht, want WHOOP ziet die wel en je bedtijden niet.',
   inputs: ['slaaptijden'],
   fn: (slaaptijden) => {
-    const min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-    const rows = slaaptijden.map((r) => { const e = min(r.wakeTime); let s = min(r.bedtime); if (s > e) s -= 1440; return {date: r.date, s, e}; });
+    const WAKKER = 0.1, min = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)), m = new Map(); // slaapefficiëntie met WHOOP: 90,2% (Sports Health, NCAA-sporters)
+    for (const r of slaaptijden) { const e = min(r.wakeTime); let s = min(r.bedtime); if (s > e) s -= 1440; m.set(Date.parse(r.date), {date: r.date, s, e}); }
+    const mis = (a, b) => { const o = Math.max(0, Math.min(a.e, b.e) - Math.max(a.s, b.s)); return (1 - WAKKER) * (a.e - a.s + b.e - b.s - 2 * o) + 2 * WAKKER * (1 - WAKKER) * o; };
     const out = [];
-    for (let i = 1; i < rows.length; i++) {
-      const a = rows[i - 1], b = rows[i];
-      if (Date.parse(b.date) - Date.parse(a.date) !== 864e5) continue;
-      const both = Math.max(0, Math.min(a.e, b.e) - Math.max(a.s, b.s));
-      out.push({date: b.date, sri: Math.round(1000 - (2000 * (a.e - a.s + b.e - b.s - 2 * both)) / 1440) / 10});
+    for (const [t, b] of m) {
+      if (!m.has(t - 864e5)) continue; let som = 0, w = 0;
+      for (let k = 1; k <= 4; k++) { const a = m.get(t - k * 864e5); if (a) { som += (5 - k) * mis(a, b); w += 5 - k; } }
+      out.push({date: b.date, sri: Math.round(1000 - (2000 * som) / w / 1440) / 10});
     }
-    return out;
+    return out.sort((a, b) => (a.date < b.date ? -1 : 1));
   },
 });
 dash.calc('regelmaat', {
@@ -231,37 +231,48 @@ dash.calc('ringen', {
     ];
   },
 });
+dash.calc('zoneperweek', {
+  title: 'Tijd in hartslagzones per week',
+  description: 'Gemiddelde minuten per week over 4 en 26 weken: 40 tot 80% van je hartslagreserve (zone 1 tot 3) en vanaf 80% (zone 4 en 5).',
+  inputs: ['trainingsminuten', 'halfjaarTot', 'grenzen'],
+  fn: (trainingsminuten, halfjaar, grenzen) => {
+    const end = Date.parse(halfjaar[halfjaar.length - 1].date), n = Math.min(26, Math.floor((end - Date.parse(halfjaar[0].date)) / 864e5 / 7)), leeg = {maand: null, half: null};
+    if (!grenzen.length || n < 13) return [{rustig: leeg, top: leeg}];
+    const gem = (k, weken) => Math.round((10 * trainingsminuten.filter((r) => { const d = (end - Date.parse(r.date)) / 864e5; return d >= 0 && d < 7 * weken; }).reduce((a, r) => a + r[k], 0)) / weken) / 10;
+    return [{rustig: {maand: gem('rustig', 4), half: gem('rustig', n)}, top: {maand: gem('top', 4), half: gem('top', n)}}];
+  },
+});
+dash.calc('krachttijd', {
+  title: 'Krachttraining per week',
+  description: 'Gemiddelde minuten per week over 4 en 26 weken, uit OpenAthlete en je logboek in Cadence. Telt vanaf je eerste bekende krachttraining en na vier weken. Zonder krachttraining in beide bronnen is het onbekend en niet nul.',
+  inputs: ['trainingenTot', 'halfjaarTot'],
+  fn: (trainingen, halfjaar) => {
+    const van = halfjaar[0].date, tot = halfjaar[halfjaar.length - 1].date, per = new Map(), uniek = [], SOORT = ['STRENGTH', 'WEIGHT_TRAINING', 'CROSSFIT', 'HIGH_INTENSITY_INTERVAL_TRAINING', 'YOGA', 'PILATES']; // tabel 1 van WHOOP
+    for (const r of [...trainingen].sort((a, b) => b.movingMinutes - a.movingMinutes)) if (SOORT.includes(r.sport) && r.movingMinutes > 0 && r.date >= van && r.date <= tot && !uniek.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) { uniek.push(r); per.set(r.date, (per.get(r.date) || 0) + r.movingMinutes); }
+    for (const [d, m] of window.krachtminuten?.() || []) if (d >= van && d <= tot) per.set(d, Math.max(per.get(d) || 0, m));
+    const eind = Date.parse(tot), eerste = [...per.keys()].sort()[0], dagen = eerste ? Math.min(182, (eind - Date.parse(eerste)) / 864e5 + 1) : 0; if (dagen < 28) return [{maand: null, half: null}];
+    const gem = (n) => Math.round((70 * [...per].filter(([d]) => (eind - Date.parse(d)) / 864e5 < n).reduce((a, [, m]) => a + m, 0)) / n) / 10;
+    return [{maand: gem(28), half: gem(dagen)}];
+  },
+});
 dash.calc('bijdragen', {
   title: 'Bijdrage per meting aan het tempo',
-  description: 'Leeftijdseffect = 10 × ln(risico), zoals in het onderzoeksdocument van WHOOP. Risico per meting: rusthartslag 1,09 per 10 slagen; VO2max 0,87 per 3,5 punten; stappen 0,88 per 1.000 tot 8.000 per dag; slaap 1,06 per uur onder 7 uur; training 0,77 bij 75 en 0,69 bij 150 minuten per week; regelmaat 1,53 bij 41, 1 bij 60 en 0,90 bij 75. Bijdrage = verschil tussen 30 dagen en een half jaar, gedeeld door 0,5 jaar. Rusthartslag, VO2max, stappen en training overlappen en tellen daarom voor 60%.',
-  inputs: ['halfjaarTot', 'trainingstijd', 'regelmaat'],
-  fn: (halfjaar, trainingstijd, regelmaat) => {
-    const end = Date.parse(halfjaar[halfjaar.length - 1].date);
-    const years = {
-      HR_REST: (v) => 10 * Math.log(1.09) * (v / 10),
-      VO2MAX: (v) => 10 * Math.log(0.87) * (v / 3.5),
-      DAILY_STEPS: (v) => 10 * Math.log(0.88) * (Math.min(v, 8000) / 1000),
-      SLEEP_DURATION: (v) => 10 * Math.log(1.06) * Math.max(0, 7 - v),
-    };
-    const names = {HR_REST: 'Rusthartslag', VO2MAX: 'VO2max', DAILY_STEPS: 'Stappen', SLEEP_DURATION: 'Slaap'};
-    const mean = (l) => l.reduce((t, r) => t + r.v, 0) / l.length;
-    // Rechte lijn in ln(risico) tussen de punten uit het onderzoek; buiten de uiterste punten vlak.
-    const curve = (points) => (v) => {
-      const x = Math.max(points[0][0], Math.min(points[points.length - 1][0], v));
-      const i = Math.max(1, points.findIndex((p) => p[0] >= x)), [a, ha] = points[i - 1], [b, hb] = points[i];
-      return 10 * (Math.log(ha) + ((Math.log(hb) - Math.log(ha)) * (x - a)) / (b - a));
-    };
-    const extra = [['TRAINING', 'Training', trainingstijd[0], curve([[0, 1], [75, 0.77], [150, 0.69]])], ['REGELMAAT', 'Slaapritme', regelmaat[0], curve([[41, 1.53], [60, 1], [75, 0.9]])]]
-      .map(([metric, naam, v, f]) => ({metric, naam, halfjaar: v.half, maand: v.maand, effect: v.half == null || v.maand == null ? null : Math.round(((persoon.weging(metric) * (f(v.maand) - f(v.half))) / 0.5) * 100) / 100}));
-    return Object.keys(years).map((metric) => {
-      const rows = halfjaar.filter((r) => r[metric] != null && !persoon.loopt(r.date, metric)).map((r) => ({v: r[metric], ago: (end - Date.parse(r.date)) / 864e5}));
-      const month = rows.filter((r) => r.ago < 30);
-      if (metric === 'VO2MAX' ? rows.length < 3 : rows.length < 90 || month.length < 21) return {metric, naam: names[metric], halfjaar: null, maand: null, effect: null};
+  description: 'Gemiddelde van 30 dagen en van een half jaar per meting. Bijdrage = het verschil in jaren tussen die twee, gedeeld door 0,5 jaar.',
+  inputs: ['halfjaarTot', 'zoneperweek', 'krachttijd', 'regelmaat'],
+  fn: (halfjaar, zones, kracht, regelmaat) => {
+    const end = Date.parse(halfjaar[halfjaar.length - 1].date), jaren = persoon.leeftijd(halfjaar[halfjaar.length - 1].date), g = persoon.geslacht(), rond = (v) => Math.round(v * 10) / 10;
+    const rij = (metric, naam, a, b, laatst) => { const x = a == null ? null : persoon.jaren(metric, a, jaren, g), y = b == null ? null : persoon.jaren(metric, b, jaren, g); return {metric, naam, halfjaar: a == null ? null : rond(a), maand: b == null ? null : rond(b), ...(laatst == null ? {} : {laatst}), effect: x == null || y == null ? null : Math.round(((y - x) / 0.5) * 100) / 100}; };
+    const mean = (l) => l.reduce((t, r) => t + r.v, 0) / l.length, reeks = (metric) => halfjaar.filter((r) => r[metric] != null && !persoon.loopt(r.date, metric)).map((r) => ({v: r[metric], ago: (end - Date.parse(r.date)) / 864e5}));
+    const uit = [['HR_REST', 'Rusthartslag'], ['VO2MAX', 'VO2max'], ['DAILY_STEPS', 'Stappen'], ['SLEEP_DURATION', 'Slaap']].map(([metric, naam]) => {
+      const rows = reeks(metric), month = rows.filter((r) => r.ago < 30);
+      if (metric === 'VO2MAX' ? rows.length < 3 : rows.length < 90 || month.length < 21) return rij(metric, naam, null, null);
       // VO2max wordt zelden gemeten: elke waarde telt tot de volgende
       const duur = (dagen) => { let som = 0, n = 0; rows.forEach((r, i) => { const d = Math.min(r.ago + 1, dagen) - Math.min(i < rows.length - 1 ? rows[i + 1].ago + 1 : 0, dagen); som += d * r.v; n += d; }); return som / n; };
-      const a = metric === 'VO2MAX' ? duur(Infinity) : mean(rows), b = metric === 'VO2MAX' ? duur(30) : mean(month);
-      return {metric, naam: names[metric], halfjaar: Math.round(a * 10) / 10, maand: Math.round(b * 10) / 10, laatst: rows[rows.length - 1].v, effect: Math.round(((persoon.weging(metric) * (years[metric](b) - years[metric](a))) / 0.5) * 100) / 100};
-    }).concat(extra);
+      return rij(metric, naam, metric === 'VO2MAX' ? duur(Infinity) : mean(rows), metric === 'VO2MAX' ? duur(30) : mean(month), rows[rows.length - 1].v);
+    });
+    const vet = reeks('BODY_FAT').filter((r) => r.v > 2 && r.v < 70), vetmaand = vet.filter((r) => r.ago < 30);
+    return [...uit, rij('REGELMAAT', 'Slaapritme', regelmaat[0].half, regelmaat[0].maand), rij('ZONE13', 'Hartslagzone 1 tot 3', zones[0].rustig.half, zones[0].rustig.maand), rij('ZONE45', 'Hartslagzone 4 en 5', zones[0].top.half, zones[0].top.maand), rij('KRACHT', 'Krachttraining', kracht[0].half, kracht[0].maand),
+      vet.length ? rij('VETVRIJ', 'Vetvrije massa', 100 - mean(vet), 100 - mean(vetmaand.length ? vetmaand : vet)) : rij('VETVRIJ', 'Vetvrije massa', null, null)];
   },
 });
 dash.calc('leeftijd', {
@@ -272,21 +283,11 @@ dash.calc('leeftijd', {
 });
 dash.calc('leeftijdseffect', {
   title: 'Jaren per meting tegenover de gezonde norm',
-  description: 'Je gemiddelde van een half jaar tegenover de norm voor jouw leeftijd en geslacht: 10 × ln(risico). Rusthartslag, VO2max en slaapritme kunnen jaren aftrekken of toevoegen, vanaf 60 jaar ook stappen. Slaap en training voegen alleen jaren toe als je onder de norm zit. Rusthartslag, VO2max, stappen en training overlappen en tellen daarom voor 60%.',
+  description: 'Je gemiddelde van een half jaar tegenover de norm van WHOOP voor jouw leeftijd en geslacht. De jaren per meting zijn een eigen ijking op openbare uitslagen van WHOOP-gebruikers (persoon.jaren).',
   inputs: ['bijdragen', 'leeftijd'],
   fn: (bijdragen, leeftijd) => {
-    const {vo2norm: vo2, rustnorm: rust, stapnorm: stap, geslacht, jaren} = leeftijd[0]; if (!geslacht || jaren < 18) return []; // WHOOP toont dit ook pas vanaf 18 jaar
-    const ritme = (v) => { const x = Math.max(41, Math.min(75, v)); return x <= 60 ? (Math.log(1.53) * (60 - x)) / 19 : (Math.log(0.9) * (x - 60)) / 15; };
-    const train = (v) => { const m = Math.min(v, 150); return m <= 75 ? (Math.log(0.77) * m) / 75 : Math.log(0.77) + ((Math.log(0.69) - Math.log(0.77)) * (m - 75)) / 75; };
-    const norm = {
-      HR_REST: [rust, (v) => (Math.log(1.09) * (v - rust)) / 10],
-      VO2MAX: [vo2, (v) => (Math.log(0.87) * (v - vo2)) / 3.5],
-      DAILY_STEPS: [stap, (v) => (Math.log(0.88) * (Math.min(v, 8000) - stap)) / 1000],
-      SLEEP_DURATION: [7, (v) => Math.log(1.06) * Math.max(0, 7 - v)],
-      TRAINING: [150, (v) => train(v) - train(150)],
-      REGELMAAT: [70, (v) => ritme(v) - ritme(70)],
-    };
-    return bijdragen.map((r) => ({metric: r.metric, naam: r.naam, halfjaar: r.halfjaar, norm: norm[r.metric][0], jaren: r.halfjaar == null ? null : Math.round(100 * persoon.weging(r.metric) * norm[r.metric][1](r.halfjaar)) / 10 + 0}));
+    const {geslacht, jaren} = leeftijd[0]; if (!geslacht || jaren < 18) return []; // WHOOP toont dit ook pas vanaf 18 jaar
+    return bijdragen.map((r) => { const v = r.halfjaar == null ? null : persoon.jaren(r.metric, r.halfjaar, jaren, geslacht); return {metric: r.metric, naam: r.naam, halfjaar: r.halfjaar, norm: persoon.jarennorm(r.metric, jaren, geslacht), jaren: v == null ? null : Math.round(100 * v) / 100 + 0}; });
   },
 });
 dash.calc('lichaamsleeftijd', {
@@ -295,7 +296,7 @@ dash.calc('lichaamsleeftijd', {
   inputs: ['leeftijdseffect', 'leeftijd'],
   fn: (leeftijdseffect, leeftijd) => {
     const echt = leeftijd[0].jaren, known = leeftijdseffect.filter((r) => r.jaren != null);
-    const reden = echt < 18 ? 'jong' : !leeftijd[0].geslacht ? 'kies' : known.length < 4 ? 'weinig' : null;
+    const reden = echt < 18 ? 'jong' : !leeftijd[0].geslacht ? 'kies' : known.length < 5 ? 'weinig' : null;
     if (reden) return [{leeftijd: null, echt, verschil: null, richting: null, ring: 0, reden}];
     const precies = leeftijd[0].precies, som = Math.round(10 * known.reduce((t, r) => t + r.jaren, 0)) / 10, ruw = Math.round(10 * (precies + som)) / 10, age = Math.max(18, ruw);
     return [{leeftijd: age, onder: ruw < 18, echt, verschil: Math.abs(som), richting: !som ? 'gelijk' : som < 0 ? 'jonger' : 'ouder', ring: Math.round(Math.min(100, (100 * age) / echt))}];
@@ -303,11 +304,11 @@ dash.calc('lichaamsleeftijd', {
 });
 dash.calc('tempo', {
   title: 'Verouderingstempo (eigen schatting)',
-  description: '1 plus de bijdragen van de metingen met genoeg data (minstens vier), begrensd van -1 tot 3 zoals bij WHOOP.',
+  description: '1 plus de bijdragen van de metingen met genoeg data (minstens vijf), begrensd van -1 tot 3 zoals bij WHOOP.',
   inputs: ['bijdragen'],
   fn: (bijdragen) => {
     const known = bijdragen.filter((r) => r.effect != null); if (persoon.leeftijd() < 18) return [{tempo: null, oordeel: 'Vanaf 18 jaar', aantal: known.length}];
-    if (known.length < 4) return [{tempo: null, oordeel: 'Nog te weinig data', aantal: known.length}];
+    if (known.length < 5) return [{tempo: null, oordeel: 'Nog te weinig data', aantal: known.length}];
     const t = Math.max(-1, Math.min(3, Math.round((1 + known.reduce((s, r) => s + r.effect, 0)) * 10) / 10));
     return [{tempo: t, aantal: known.length, oordeel: t > 1.1 ? 'Sneller dan de kalender' : t >= 0.9 ? 'Gelijk met de kalender' : t >= 0 ? 'Langzamer dan de kalender' : 'Je schatting wordt jonger'}];
   },
@@ -341,21 +342,23 @@ dash.calc('afwijking', {
 });
 dash.calc('versnellers', {
   title: 'Wat je tempo het meest verlaagt',
-  description: 'Per maatregel de daling van je tempo, met dezelfde formule als het tempo zelf. De winsten overlappen en zijn niet op te tellen.',
-  inputs: ['bijdragen', 'normaal', 'grenzen'],
-  fn: (bijdragen, normaal, grenzen) => {
-    if (persoon.leeftijd() < 18) return [];
-    const get = (m) => { const r = bijdragen.find((q) => q.metric === m); return r && r.maand != null && r.halfjaar != null ? r : null; };
-    const winst = (delta) => Math.max(-4, Math.round((10 * delta) / 0.5) / 10); // de schaal loopt van -1 tot 3
-    const n = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
-    const hrvLaag = normaal.some((r) => r.metric === 'HRV_LAST_NIGHT_AVG' && r.let_op);
-    const train = (v) => 10 * (v <= 75 ? (Math.log(0.77) * v) / 75 : Math.log(0.77) + ((Math.log(0.69) - Math.log(0.77)) * (Math.min(v, 150) - 75)) / 75);
-    const rows = [], t = get('TRAINING'), p = get('HR_REST'), o = get('VO2MAX'), s = get('DAILY_STEPS'), z = get('SLEEP_DURATION');
-    if (t && t.maand < 145) rows.push({id: 'training', actie: Math.ceil(150 - t.maand) + ' minuten per week erbij', hoe: 'Hartslag ' + Math.ceil(grenzen[0].matig) + ' tot ' + Math.floor(grenzen[0].zwaar) + ' is genoeg, daarboven telt een minuut dubbel.' + (hrvLaag ? ' Kies nu voor rustig, want je HRV is laag.' : ''), winst: winst(persoon.weging('TRAINING') * (train(150) - train(t.maand)))});
-    if (o) rows.push({id: 'vo2max', actie: 'VO2max van ' + n(o.laatst) + ' naar ' + n(o.laatst + 1), hoe: hrvLaag ? 'Eén intervaltraining per week, zodra je HRV weer in je normale bereik zit.' : 'Eén intervaltraining per week, met de rest van je training rustig.', winst: winst((persoon.weging('VO2MAX') * 10 * Math.log(0.87)) / 3.5)});
-    if (p && p.maand - p.halfjaar >= 1) rows.push({id: 'rust', actie: 'Rusthartslag van ' + n(p.maand) + ' terug naar ' + n(p.halfjaar), hoe: 'Zo laag was hij gemiddeld in je half jaar. ' + (hrvLaag ? 'Herstel eerst, daarna helpt rustig duurwerk het meest.' : 'Regelmatig rustig duurwerk helpt het meest.'), winst: winst(persoon.weging('HR_REST') * Math.log(1.09) * (p.halfjaar - p.maand))});
-    const doel = persoon.stapDoel(); if (s && s.maand < doel - 200) rows.push({id: 'stappen', actie: Math.ceil((doel - s.maand) / 100) * 100 + ' stappen per dag erbij', hoe: 'Tot 8.000 per dag levert elke stap winst op.', winst: winst((persoon.weging('DAILY_STEPS') * 10 * Math.log(0.88) * (doel - s.maand)) / 1000)});
-    if (z && z.maand < 6.9) rows.push({id: 'slaap', actie: Math.ceil(60 * (7 - z.maand)) + ' minuten langer slapen', hoe: 'Tot gemiddeld 7 uur per nacht levert dit winst op.', winst: winst(-10 * Math.log(1.06) * (7 - z.maand))});
+  description: 'Per maatregel de daling van je tempo, met dezelfde formule als het tempo zelf.',
+  inputs: ['bijdragen', 'normaal', 'grenzen', 'leeftijd'],
+  fn: (bijdragen, normaal, grenzen, leeftijd) => {
+    const {jaren, geslacht: g} = leeftijd[0]; if (jaren < 18) return [];
+    const get = (m) => { const r = bijdragen.find((q) => q.metric === m); return r && r.maand != null && r.halfjaar != null ? r : null; }, n = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+    const hrvLaag = normaal.some((r) => r.metric === 'HRV_LAST_NIGHT_AVG' && r.let_op), rows = [];
+    // De schaal van het tempo loopt van -1 tot 3, dus meer dan 4 kan er niet af
+    const erbij = (id, metric, van, naar, actie, hoe) => { const a = persoon.jaren(metric, van, jaren, g), b = persoon.jaren(metric, naar, jaren, g); if (a != null && b != null) rows.push({id, actie, hoe, winst: Math.max(-4, Math.round((10 * (b - a)) / 0.5) / 10)}); };
+    const z = get('ZONE13'), t = get('ZONE45'), k = get('KRACHT'), p = get('HR_REST'), o = get('VO2MAX'), s = get('DAILY_STEPS'), sl = get('SLEEP_DURATION'), r = get('REGELMAAT'), rust = hrvLaag ? ' Kies nu voor rustig, want je HRV is laag.' : '';
+    if (z && grenzen.length && z.maand < 300) { const doel = persoon.jarennorm('ZONE13', jaren), m = Math.max(30, Math.ceil((doel - z.maand) / 5) * 5); erbij('zone13', 'ZONE13', z.maand, z.maand + m, m + ' minuten per week erbij', `In zone 1 tot 3, tussen ${Math.ceil(grenzen[0].matig)} en ${Math.ceil(grenzen[0].top) - 1} bpm.` + rust); }
+    if (t && grenzen.length && t.maand < 20) erbij('zone45', 'ZONE45', t.maand, 20, 'Naar 20 zware minuten per week', `Vanaf ${Math.ceil(grenzen[0].top)} bpm, bijvoorbeeld één intervaltraining${hrvLaag ? ', zodra je HRV weer in je normale bereik zit' : ''}.`);
+    if (k && k.maand < 85) erbij('kracht', 'KRACHT', k.maand, k.maand < 40 ? 40 : 90, `Krachttraining naar ${k.maand < 40 ? 40 : 90} minuten per week`, 'Tot 2 uur per week levert dit winst op.');
+    if (r && r.maand < 85) { const naar = Math.min(85, Math.round(r.maand) + 5); erbij('ritme', 'REGELMAAT', r.maand, naar, `Slaapritme van ${n(Math.round(r.maand))} naar ${naar}`, 'Ga elke dag rond dezelfde tijd naar bed en sta rond dezelfde tijd op, ook in het weekend.'); }
+    if (o) erbij('vo2max', 'VO2MAX', o.laatst, o.laatst + 1, 'VO2max van ' + n(o.laatst) + ' naar ' + n(o.laatst + 1), hrvLaag ? 'Eén intervaltraining per week, zodra je HRV weer in je normale bereik zit.' : 'Eén intervaltraining per week, met de rest van je training rustig.');
+    if (p && p.maand - p.halfjaar >= 1) erbij('rust', 'HR_REST', p.maand, p.halfjaar, 'Rusthartslag van ' + n(p.maand) + ' terug naar ' + n(p.halfjaar), 'Zo laag was hij gemiddeld in je half jaar. ' + (hrvLaag ? 'Herstel eerst, daarna helpt rustig duurwerk het meest.' : 'Regelmatig rustig duurwerk helpt het meest.'));
+    const doel = persoon.stapDoel(jaren); if (s && s.maand < doel - 200) erbij('stappen', 'DAILY_STEPS', s.maand, doel, Math.ceil((doel - s.maand) / 100) * 100 + ' stappen per dag erbij', 'Tot je norm telt elke stap het zwaarst.');
+    if (sl && sl.maand < 6.9) erbij('slaap', 'SLEEP_DURATION', sl.maand, 7, Math.ceil(60 * (7 - sl.maand)) + ' minuten langer slapen', 'Onder gemiddeld 7 uur per nacht telt dit het zwaarst.');
     return rows.filter((q) => q.winst < 0).sort((a, b) => a.winst - b.winst);
   },
 });
@@ -522,8 +525,8 @@ dash.calc('vanavond', {
 dash.calc('overzicht', {
   title: 'Mijn dashboard',
   description: 'Per meting de stand nu naast de vergelijking. De pijl kleurt pas als het verschil groter is dan normaal voor jou (of 5% bij metingen zonder normaal bereik).',
-  inputs: ['normaal', 'gezondheid', 'bijdragen', 'vorm', 'lichaamsleeftijd', 'fasen'],
-  fn: (normaal, gezondheid, bijdragen, vorm, lichaamsleeftijd, fasen) => {
+  inputs: ['normaal', 'gezondheid', 'bijdragen', 'vorm', 'lichaamsleeftijd', 'fasen', 'trainingstijd'],
+  fn: (normaal, gezondheid, bijdragen, vorm, lichaamsleeftijd, fasen, trainingstijd) => {
     const n = (m) => normaal.find((r) => r.metric === m) || {}, b = (m) => bijdragen.find((r) => r.metric === m) || {}, g = (m) => gezondheid.find((r) => r.metric === m) || {}, f = (k) => fasen.find((r) => r.fase === k) || {};
     const row = (id, nu, basis, hoger, status) => {
       if (nu == null || basis == null) return {id, nu: nu ?? null, basis: basis ?? null, pijl: 'gelijk', stand: 'gelijk'};
@@ -538,7 +541,7 @@ dash.calc('overzicht', {
       row('SLEEP_SCORE', n('SLEEP_SCORE').nu, n('SLEEP_SCORE').midden, true, n('SLEEP_SCORE').status),
       row('rem', f('rem').aandeel, f('rem').half, true), row('diep', f('diep').aandeel, f('diep').half, true),
       row('DAILY_STEPS', g('DAILY_STEPS').avg7, b('DAILY_STEPS').halfjaar, true),
-      row('TRAINING', b('TRAINING').maand, b('TRAINING').halfjaar, true),
+      row('TRAINING', trainingstijd[0].maand, trainingstijd[0].half, true),
       row('VO2MAX', b('VO2MAX').laatst, b('VO2MAX').halfjaar, true),
       row('fitness', v.fitness, v.fitness == null ? null : Math.round(10 * (v.richting28 === 'lager' ? v.fitness + v.verschil28 : v.fitness - v.verschil28)) / 10, true),
       row('REGELMAAT', b('REGELMAAT').maand, b('REGELMAAT').halfjaar, true),

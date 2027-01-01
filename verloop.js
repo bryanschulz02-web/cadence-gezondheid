@@ -7,41 +7,23 @@
   /* ---------- schalen ---------- */
   const min = (v) => { const m = Math.round(v); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
   const SCHAAL = {
-    REGELMAAT: [40, 100, (v) => F.d0.format(v), 'van 100'], SLEEP_DURATION: [5, 10, (v) => F.uur.format(v), 'uur'], TRAINING: [0, 300, min, 'uur per week'], DAILY_STEPS: [0, 12000, (v) => F.d0.format(v), 'stappen'],
+    REGELMAAT: [40, 100, (v) => F.d0.format(v), 'van 100'], SLEEP_DURATION: [5, 10, (v) => F.uur.format(v), 'uur'], ZONE13: [0, 300, min, 'uur per week'], ZONE45: [0, 60, min, 'uur per week'], DAILY_STEPS: [0, 16000, (v) => F.d0.format(v), 'stappen'],
     KRACHT: [0, 240, min, 'uur per week'], VO2MAX: [15, 70, (v) => F.d1.format(v), ''], HR_REST: [35, 100, (v) => F.d0.format(v), 'bpm'], VETVRIJ: [50, 95, (v) => F.d1.format(v), '%'],
   };
-  const GROEP = [['Slaap', ['REGELMAAT', 'SLEEP_DURATION']], ['Belasting', ['TRAINING', 'KRACHT', 'DAILY_STEPS']], ['Conditie', ['VO2MAX', 'HR_REST', 'VETVRIJ']]];
-  // Eigen schatting, telt niet mee. Kracht: WHOOP noemt 40 minuten als grens en 2 uur als plafond en toont -1,2 jaar bij 2:20 uur; zonder kracht is het risico ongeveer 15% hoger (Momma e.a. 2022).
-  // Vetvrije massa: norm van WHOOP voor jonge volwassenen, 11% meer risico per 10 punten vet (Jayedi e.a. 2022)
-  const SCHATTING = {
-    KRACHT: (v) => (v < 40 ? 1.6 * (1 - v / 40) : (-1.2 * (Math.min(120, v) - 40)) / 80),
-    VETVRIJ: (v) => { const j = persoon.leeftijd(), n = {man: 80, vrouw: 67}[persoon.geslacht()]; return j < 18 || j >= 40 || !n ? null : 10 * Math.log(1.11) * Math.max(0, (n - v) / 10); },
-  };
-  const effect = (metric, v) => (SCHATTING[metric] ? SCHATTING[metric](v) : dash.bereken('leeftijdseffect', [{metric, halfjaar: v}], rows('leeftijd'))[0]?.jaren);
+  const GROEP = [['Slaap', ['REGELMAAT', 'SLEEP_DURATION']], ['Belasting', ['ZONE13', 'ZONE45', 'KRACHT', 'DAILY_STEPS']], ['Conditie', ['VO2MAX', 'HR_REST', 'VETVRIJ']]];
+  const effect = (metric, v) => persoon.jaren(metric, v, persoon.leeftijd(), persoon.geslacht());
   const kleur = (j) => { if (j == null || Math.abs(j) < 0.15) return 'var(--grijs)'; const s = Math.round(35 + 65 * Math.min(1, Math.abs(j) / 3)); return `color-mix(in srgb, var(${j < 0 ? '--action' : '--oranje'}) ${s}%, var(--track))`; };
-  const extra = () => {
-    const l = [], eind = days()[chosen()], t = rows('trainingenTot').filter(isKracht), uniek = [];
-    [...t].sort((a, b) => b.movingMinutes - a.movingMinutes).forEach((r) => { if (r.movingMinutes > 0 && !uniek.some((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5)) uniek.push(r); });
-    const per = (dagen) => (uniek.filter((r) => (Date.parse(eind) - Date.parse(r.date)) / DAY < dagen).reduce((a, r) => a + r.movingMinutes, 0) * 7) / dagen, vet = persoon.atleet()?.vet;
-    l.push({metric: 'KRACHT', naam: 'Krachttraining', halfjaar: uniek.length ? per(182) : null, maand: uniek.length ? per(28) : null, buiten: true}); const m = rows('vet'), gemVet = (dagen) => { const q = m.filter((r) => { const g = (Date.parse(eind) - Date.parse(r.date)) / DAY; return g >= 0 && g < dagen; }); return q.length ? 100 - q.reduce((a, r) => a + r.v, 0) / q.length : null; };
-    const half = gemVet(183) ?? (vet ? 100 - vet : null); if (half != null) l.push({metric: 'VETVRIJ', naam: 'Vetvrije massa', halfjaar: half, maand: gemVet(28), buiten: true}); return l;
-  };
   const balk = (r, maand) => {
     const [a, b, tekst, eenheid] = SCHAAL[r.metric], op = (v) => Math.max(0, Math.min(100, (100 * (v - a)) / (b - a))), wijzer = (cls, v) => { const i = h('i', cls); i.style.left = op(v) + '%'; return i; };
     const vakken = h('span', 'svakken', ...Array.from({length: 10}, (_, i) => { const q = h('i'); q.style.background = kleur(effect(r.metric, a + ((i + 0.5) * (b - a)) / 10)); return q; })), w = h('span', 'swaarde number', tekst(r.halfjaar), h('small', '', (eenheid === '%' ? '' : ' ') + eenheid)), plek = op(r.halfjaar);
     w.style.left = Math.max(12, Math.min(86, plek)) + '%'; const s_ = h('span', 'schaal', w, wijzer('swijs', r.halfjaar), vakken, maand == null ? '' : wijzer('swijs maand', maand)); s_.setAttribute('role', 'img'); s_.setAttribute('aria-label', `Half jaar ${tekst(r.halfjaar)} ${eenheid}` + (maand == null ? '' : `, laatste maand ${tekst(maand)}`)); return s_;
   };
   window.schaalrij = (r) => {
-    const b = r.buiten ? r : first('bijdragen', 'metric', r.metric), kop = h('summary', 'schaalkop'), leeg = r.halfjaar == null, j = r.buiten || leeg ? null : r.jaren, c = h('span', 'number', j == null ? '—' : F.s1.format(j), j == null ? '' : h('small', '', ' jaar'));
-    if (r.buiten) c.replaceChildren(h('span', 'muted', 'telt niet mee')); else c.style.color = j == null || Math.abs(j) < 0.05 ? '' : j < 0 ? 'var(--action)' : 'var(--oranje)'; c.classList.add('sjaren');
-    kop.append(h('span', 'label', r.naam), icon('rechts'), leeg ? h('span', 'muted sleeg', r.metric === 'KRACHT' ? 'Geen krachttraining gevonden in OpenAthlete' : 'Nog te weinig gegevens') : balk(r, b?.maand), c); return kop;
+    const b = first('bijdragen', 'metric', r.metric), kop = h('summary', 'schaalkop'), leeg = r.halfjaar == null, j = leeg ? null : r.jaren, c = h('span', 'number', j == null ? '—' : F.s1.format(j), j == null ? '' : h('small', '', ' jaar'));
+    if (j == null) c.replaceChildren(h('span', 'muted', 'telt niet mee')); else c.style.color = Math.abs(j) < 0.05 ? '' : j < 0 ? 'var(--action)' : 'var(--oranje)'; c.classList.add('sjaren');
+    kop.append(h('span', 'label', r.naam), icon('rechts'), leeg ? h('span', 'muted sleeg', r.metric === 'KRACHT' ? 'Nog geen krachttraining bekend' : r.metric === 'VETVRIJ' ? 'Geen vetpercentage bekend' : 'Nog te weinig gegevens') : balk(r, b?.maand), c); return kop;
   };
-  // Uitleg onder de twee metingen die niet meetellen
-  window.schaaluitleg = (r) => {
-    const v = r.halfjaar == null ? null : SCHATTING[r.metric](r.halfjaar), t = r.metric === 'KRACHT' ? 'WHOOP rekent jaren af vanaf 40 minuten per week, tot hoogstens 2 uur.' : persoon.leeftijd() < 40 ? `De norm van WHOOP is ${persoon.geslacht() === 'man' ? 80 : 67}% voor jonge volwassenen.` : 'WHOOP geeft alleen een norm voor jonge volwassenen.';
-    return [h('p', 'muted', t), h('p', 'muted', v == null ? 'Telt niet mee in je lichaamsleeftijd.' : `Zou je lichaamsleeftijd ongeveer ${Math.abs(v) < 0.05 ? 'niet' : F.d1.format(Math.abs(v)) + ' jaar ' + (v < 0 ? 'lager' : 'hoger')} maken. Dat is onze eigen ruwe schatting, geen formule van WHOOP. Daarom telt hij niet mee.`)];
-  };
-  window.schaalgroepen = (maak) => { const alle = [...rows('leeftijdseffect'), ...extra()]; return GROEP.map(([naam, ids]) => h('section', 'card list schaalgroep', h('h2', 'label lijstkop', naam), ...ids.map((id) => alle.find((r) => r.metric === id)).filter(Boolean).map(maak))); };
+  window.schaalgroepen = (maak) => { const alle = rows('leeftijdseffect'); return GROEP.map(([naam, ids]) => h('section', 'card list schaalgroep', h('h2', 'label lijstkop', naam), ...ids.map((id) => alle.find((r) => r.metric === id)).filter(Boolean).map(maak))); };
 
   /* ---------- verloop: elke week opnieuw uitgerekend over het half jaar ervoor ---------- */
   let geheugen = [];
@@ -52,7 +34,7 @@
       yield;
       const tot = plus(eind, -7 * w), van = plus(tot, -183), half = jaar.filter((r) => r.date >= van && r.date <= tot); if (half.length < 90 || Date.parse(tot) - Date.parse(half[half.length - 1].date) > 7 * DAY) continue;
       try {
-        const g = R('grenzen', half, met), tm = R('trainingsminuten', tr.filter((r) => r.date >= van && r.date <= tot), g), bij = R('bijdragen', half, R('trainingstijd', tm, half, g), R('regelmaat', R('regelmaatPerDag', R('slaaptijden', half, bed)), half)), l = R('leeftijd', half), a = R('lichaamsleeftijd', R('leeftijdseffect', bij, l), l)[0], t = R('tempo', bij)[0];
+        const g = R('grenzen', half, met), tm = R('trainingsminuten', tr.filter((r) => r.date >= van && r.date <= tot), g), bij = R('bijdragen', half, R('zoneperweek', tm, half, g), R('krachttijd', tr.filter((r) => r.date >= van && r.date <= tot), half), R('regelmaat', R('regelmaatPerDag', R('slaaptijden', half, bed)), half)), l = R('leeftijd', half), a = R('lichaamsleeftijd', R('leeftijdseffect', bij, l), l)[0], t = R('tempo', bij)[0];
         if (a?.leeftijd != null) uit.push({date: tot, v: a.leeftijd, onder: a.onder, echt: l[0].precies, tempo: t?.tempo ?? null});
       } catch (e) { console.warn('verloop', e.message); }
     }

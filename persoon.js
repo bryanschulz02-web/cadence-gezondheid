@@ -3,9 +3,19 @@
   // WHOOP, The WHOOP Healthspan Feature (2025), figuur 4: norm voor VO2max op 20, 25, 30 ... 100 jaar
   const VO2 = {vrouw: [40, 40, 38, 36, 34, 32, 30, 29, 27, 26, 25, 23, 22, 21, 20, 19, 18], man: [46, 46, 44, 42, 40, 37, 36, 34, 32, 30, 29, 27, 26, 25, 23, 22, 21]};
   const RUST = {man: 60, vrouw: 64}; // zelfde document, bladzijde 27
-  // Rusthartslag, VO2max, stappen en training hangen samen. WHOOP corrigeert daarvoor (bladzijde 15), maar geeft de getallen niet.
-  // 0,6 is onze eigen ijking: daarmee komt de formule het dichtst bij de vier voorbeeldpersonen met uitkomst in tabel 2 (gemiddeld 0,8 jaar ernaast, zonder correctie 3,0).
-  const OVERLAP = {HR_REST: 0.6, VO2MAX: 0.6, DAILY_STEPS: 0.6, TRAINING: 0.6};
+  // Jaren per meting. WHOOP geeft zijn getallen niet, maar de app van WHOOP toont ze wel. De hellingen komen uit drie openbare uitslagen van gebruikers
+  // (man van 39, man van rond de 40 en vrouw van 53; 20 waarden, gemiddeld 0,03 jaar ernaast). Slaap onder 7 uur en vetvrije massa komen uit onderzoek (1,06 per uur; Jayedi e.a. 2022).
+  // Proef op de som: tabel 2 van WHOOP (niet gebruikt voor de hellingen) komt uit op gemiddeld 0,3 jaar ernaast. Het is een eigen benadering en niet de formule van WHOOP.
+  const lijn = (p, v) => { if (v <= p[0][0]) return p[0][1]; const i = p.findIndex((q) => q[0] >= v); if (i < 0) return p[p.length - 1][1]; const [a, x] = p[i - 1], [b, y] = p[i]; return x + ((y - x) * (v - a)) / (b - a); };
+  const NORM = {
+    SLEEP_DURATION: () => 7, REGELMAAT: () => 70, DAILY_STEPS: (j) => persoon.stapDoel(j), ZONE13: (j) => 100 - Math.max(0, Math.min(30, (j ?? 40) - 40)), ZONE45: (j) => NORM.ZONE13(j) / 10, KRACHT: () => 40,
+    VO2MAX: (j, g) => persoon.vo2norm(j, g), HR_REST: (j, g) => persoon.rustgrens(g), VETVRIJ: (j, g) => (j < 40 ? {man: 80, vrouw: 67}[g] ?? null : null), // WHOOP geeft alleen een getal voor jonge volwassenen
+  };
+  const JAREN = {
+    SLEEP_DURATION: (v, n) => (v < n ? 10 * Math.log(1.06) * (n - v) : v > 9 ? 0 : -0.4 * Math.min(1, v - n)), REGELMAAT: (v, n) => 0.165 * (n - Math.max(40, Math.min(100, v))), DAILY_STEPS: (v, n) => (v < n ? (0.38 * (n - v)) / 1000 : (-0.19 * (Math.min(v, 12000) - n)) / 1000),
+    ZONE13: (v, n) => -0.007 * (Math.min(v, 600) - n), ZONE45: (v, n) => -0.0055 * (Math.min(v, 120) - n), KRACHT: (v) => lijn([[0, 1.6], [40, 0], [90, -1.3], [120, -1.6]], v),
+    VO2MAX: (v, n) => -0.297 * (v - n), HR_REST: (v, n) => 0.12 * (v - n), VETVRIJ: (v, n) => 10 * Math.log(1.11) * Math.max(0, (n - v) / 10),
+  };
   const VERSCHIL = 6; // slagen tussen het laagste halfuur en het gemiddelde in je slaap, tot er genoeg eigen nachten zijn
   dash.loader('atleet', {
     description: 'Geslacht, tijdzone, hartslagzones en hartslaggrenzen uit OpenAthlete.',
@@ -29,7 +39,9 @@
     rustnorm: (g) => RUST[g] ?? null,
     // Stappen, belasting en calorieën van vandaag lopen nog op. Die dag telt pas mee in een gemiddelde als hij voorbij is
     loopt: (dag, metric) => ['DAILY_STEPS', 'INSPANNING', 'DAILY_CALORIES'].includes(metric) && dag === dash.params().end,
-    weging: (metric) => OVERLAP[metric] ?? 1,
+    jarennorm: (metric, j, g) => NORM[metric](j, g),
+    // Zonder geslacht is er geen norm. Bij VO2max en rusthartslag klopt het verschil tussen twee waarden dan nog wel, en alleen dat gebruikt het tempo
+    jaren(metric, v, j, g) { const n = NORM[metric](j, g) ?? (metric === 'VO2MAX' || metric === 'HR_REST' ? 0 : null); return n == null ? null : JAREN[metric](v, n); },
     // WHOOP meet de rusthartslag gemiddeld in je slaap, een horloge zoals Garmin geeft je laagste halfuur. Mediaan van het verschil, vanaf 14 nachten met allebei
     rustverschil() {
       const d = lijst('halfjaar').filter((r) => r.hrAvg > 0 && r.HR_REST > 0).map((r) => r.hrAvg - r.HR_REST).sort((a, b) => a - b), n = d.length;

@@ -7,15 +7,15 @@
 })();
 (() => {
   // Tegenover de norm: tik op een rij voor je laatste maand, de grens en één stap. De stap komt uit dezelfde lijst als "Zo vertraag je het".
-  const STAP = {HR_REST: 'rust', VO2MAX: 'vo2max', DAILY_STEPS: 'stappen', SLEEP_DURATION: 'slaap', TRAINING: 'training'};
-  const GRENS = {get HR_REST() { const r = persoon.rustverschil(); return `WHOOP noemt ${persoon.rustnorm(persoon.geslacht())}, gemiddeld in je slaap. Je horloge meet je laagste halfuur, dat ligt ${r.eigen ? 'bij jou' : 'ongeveer'} ${r.v} lager. Elke slag lager telt mee.`; }, get VO2MAX() { const v = first('bijdragen', 'metric', 'VO2MAX')?.laatst; return (v == null ? '' : `Je laatste meting is ${getal.format(v)}. `) + 'De leeftijd rekent met je gemiddelde van een half jaar. Elk punt hoger telt mee.'; }, get DAILY_STEPS() { return persoon.stapDoel() < 8000 ? 'Tot 8.000 per dag telt elke stap mee, ook boven je norm.' : 'Meer dan 8.000 per dag telt niet extra mee.'; }, SLEEP_DURATION: 'Meer dan 7 uur telt niet extra mee.', TRAINING: 'Zware minuten tellen dubbel. Meer dan 150 minuten per week telt niet extra mee.', REGELMAAT: 'Hoger dan 75 telt niet extra mee.'};
+  const STAP = {HR_REST: 'rust', VO2MAX: 'vo2max', DAILY_STEPS: 'stappen', SLEEP_DURATION: 'slaap', REGELMAAT: 'ritme', ZONE13: 'zone13', ZONE45: 'zone45', KRACHT: 'kracht'};
+  const GRENS = {get HR_REST() { const r = persoon.rustverschil(); return `WHOOP noemt ${persoon.rustnorm(persoon.geslacht())}, gemiddeld in je slaap. Je horloge meet je laagste halfuur, dat ligt ${r.eigen ? 'bij jou' : 'ongeveer'} ${r.v} lager. Elke slag lager telt mee.`; }, get VO2MAX() { const v = first('bijdragen', 'metric', 'VO2MAX')?.laatst; return (v == null ? '' : `Je laatste meting is ${getal.format(v)}. `) + 'De leeftijd rekent met je gemiddelde van een half jaar. Elk punt hoger telt mee.'; }, DAILY_STEPS: 'Boven je norm telt elke stap nog half zo zwaar mee, tot 12.000 per dag.', SLEEP_DURATION: 'Tussen 7 en 8 uur gaat er nog een klein beetje af.', REGELMAAT: 'Elk punt telt zwaar mee. Dit vergelijkt je nacht met de vier nachten ervoor, zoals bij WHOOP.', ZONE13: 'Meer telt steeds verder mee, tot 10 uur per week.', ZONE45: 'Telt maar licht mee, tot 2 uur per week.', KRACHT: 'Meer dan 2 uur per week telt niet extra mee. De app telt je krachttraining uit OpenAthlete en uit Cadence.', get VETVRIJ() { return persoon.leeftijd() < 40 ? 'Boven je norm telt het niet extra mee.' : 'WHOOP geeft alleen een norm voor jonge volwassenen. Daarom telt dit bij jou niet mee.'; }};
   const getal = new Intl.NumberFormat('nl-NL', {maximumFractionDigits: 1}), open = new Set();
   dash.draw('versnellers', (el) => list(el, 'versnellers', rows('versnellers').slice(0, 3), (r) => line2(r.actie, r.hoe, F.s1.format(r.winst), 'x'), persoon.leeftijd() < 18 ? waaromLeeg() : 'Alle metingen zitten op hun best.'));
   const stap = (b) => {
-    if (b.metric === 'REGELMAAT') return b.maand < 75 ? h('div', 'row', h('span', '', 'Vaste slaaptijden', h('span', 'muted', 'Ga elke dag rond dezelfde tijd naar bed en sta rond dezelfde tijd op, ook in het weekend.'))) : null;
     const r = first('versnellers', 'id', STAP[b.metric]); return r ? line2(r.actie, r.hoe, F.s1.format(r.winst), 'x tempo') : null;
   };
   const uitklap = (r) => {
+    if (r.halfjaar == null) return [h('p', 'muted', {KRACHT: 'Er is nog geen vier weken krachttraining bekend. Zolang dat zo is, telt dit niet mee. Bij WHOOP telt geen krachttraining als nul, en dat maakt je ongeveer 1,6 jaar ouder.', VETVRIJ: 'Er staat geen vetpercentage in OpenAthlete. Daarom telt dit niet mee, net als bij WHOOP.'}[r.metric] || 'Nog te weinig gegevens.')];
     const b = first('bijdragen', 'metric', r.metric), eenheid = NORM[r.metric][0].split(' ')[0];
     if (!b || b.maand == null || dash.data('versnellers').status !== 'ok') return [h('p', 'muted', 'Nog te weinig data over je laatste maand.')];
     const doe = stap(b), slechter = !!doe && b.effect > 0, cijfer = (naam, v, let_op) => { const el = h('div', let_op ? 'let-op' : '', h('span', 'muted', naam), number(getal.format(v >= 100 ? Math.round(v) : v), eenheid)); if (let_op) el.append(h('span', 'muted', 'Slechter dan je half jaar')); return el; };
@@ -25,8 +25,8 @@
     const st = dash.data('leeftijdseffect').status; if (st === 'loading') return;
     if (!rows('leeftijdseffect').length) { el.replaceChildren(h('section', 'card', h('p', 'muted', st === 'error' ? 'Dit kon niet laden.' : waaromLeeg()))); return; }
     el.replaceChildren(...schaalgroepen((r) => {
-      const n = r.buiten ? '' : h('p', 'muted', 'Jouw norm is ' + [F[Number.isInteger(r.norm) ? 'd0' : 'd1'].format(r.norm), NORM[r.metric][0]].filter(Boolean).join(' ') + '. ' + GRENS[r.metric]);
-      const inhoud = r.buiten ? schaaluitleg(r) : uitklap(r).filter((q) => q.textContent !== GRENS[r.metric]), d = h('details', 'norm', schaalrij(r), h('div', 'normuit', ...inhoud, n)); d.open = open.has(r.metric);
+      const n = r.norm == null ? h('p', 'muted', GRENS[r.metric]) : h('p', 'muted', 'Jouw norm is ' + [F[Number.isInteger(r.norm) ? 'd0' : 'd1'].format(r.norm), NORM[r.metric][0]].filter(Boolean).join(' ').replace(' %', '%') + '. ' + GRENS[r.metric]);
+      const inhoud = uitklap(r).filter((q) => q.textContent !== GRENS[r.metric]), d = h('details', 'norm', schaalrij(r), h('div', 'normuit', ...inhoud, n)); d.open = open.has(r.metric);
       d.addEventListener('toggle', () => (d.open ? open.add(r.metric) : open.delete(r.metric))); return d;
     }));
   });

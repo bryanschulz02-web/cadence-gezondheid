@@ -40,6 +40,8 @@
   window.krachtlast = (r) => { const k = vanDag(r.date), l = k && gemeten(r.date); if (!l?.length) return null; const som = l.reduce((a, q) => a + (q.movingMinutes || 0), 0), zelf = l.find((q) => Math.abs(Date.parse(q.start) - Date.parse(r.start)) <= 6e5); return k.last * (som ? (zelf?.movingMinutes || 0) / som : 1 / l.length); };
   window.krachtlos = (d) => { const k = vanDag(d), l = k && gemeten(d); return l && !l.length ? k.last : 0; }; // wel gelogd, niet gemeten
   window.krachtgelogd = (d) => !!vanDag(d);
+  // Minuten per gelogde dag, voor de lichaamsleeftijd. Zonder tijd telt 3 minuten per set (eigen aanname)
+  window.krachtminuten = () => (aan() ? [...reken().values()].map((k) => [k.dag, k.min || 3 * k.sets]) : []);
   window.krachtvolume = (d) => vanDag(d)?.volume || null;
 
   /* ---------- records en geschatte 1RM ---------- */

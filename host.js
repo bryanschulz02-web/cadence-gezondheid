@@ -13,7 +13,7 @@
 
   /* ---------- OpenAthlete ---------- */
   const SOURCES = {
-    halfjaar: () => ['get_metrics', {from: P.half, types: ['HRV_LAST_NIGHT_AVG', 'HR_REST', 'VO2MAX', 'SLEEP_DURATION', 'SLEEP_SCORE', 'DAILY_STEPS', 'SLEEP_DEEP_DURATION', 'SLEEP_REM_DURATION', 'SLEEP_LIGHT_DURATION', 'RESPIRATION_RATE_AVG']}],
+    halfjaar: () => ['get_metrics', {from: P.half, types: ['HRV_LAST_NIGHT_AVG', 'HR_REST', 'VO2MAX', 'SLEEP_DURATION', 'SLEEP_SCORE', 'DAILY_STEPS', 'SLEEP_DEEP_DURATION', 'SLEEP_REM_DURATION', 'SLEEP_LIGHT_DURATION', 'RESPIRATION_RATE_AVG', 'BODY_FAT']}],
     metingen: () => ['get_metrics', {types: ['SLEEP_DURATION', 'SLEEP_SCORE', 'HRV_LAST_NIGHT_AVG', 'HR_REST', 'DAILY_STEPS', 'STRESS_AVERAGE', 'HR_MAX', 'SLEEP_AWAKE_DURATION', 'DAILY_CALORIES', 'HR_AVG_DAILY']}],
     stresszones: () => ['get_metrics', {types: ['STRESS_REST_DURATION', 'STRESS_LOW_DURATION', 'STRESS_MEDIUM_DURATION', 'STRESS_HIGH_DURATION']}],
     belasting: () => ['get_training_load', {daily: true, to: P.end}],
@@ -23,7 +23,7 @@
   };
   // Pas ophalen als een scherm ze nodig heeft, en dan hoogstens één keer per dag
   const LATER = {
-    jaar: () => ['get_metrics', {from: day(-367), types: ['HR_REST', 'VO2MAX', 'DAILY_STEPS', 'SLEEP_DURATION']}],
+    jaar: () => ['get_metrics', {from: day(-367), types: ['HR_REST', 'VO2MAX', 'DAILY_STEPS', 'SLEEP_DURATION', 'BODY_FAT']}],
     jaartrainingen: () => ['get_activities', {from: day(-364), to: P.end, limit: 300}],
     vet: () => ['get_metrics', {from: day(-190), types: ['BODY_FAT']}],
     looprecent: () => ['get_records', {sport: 'RUNNING', since: day(-119)}],

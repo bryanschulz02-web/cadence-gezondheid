@@ -248,7 +248,7 @@ dash.draw('vandaag', (el) => {
 dash.draw('trainingen', (el) => list(el, 'activiteitenLijst', rows('activiteitenLijst').slice(0, 10), (r) => training(r, true), 'Geen trainingen in de laatste 12 weken.'));
 const line2 = (title, muted, value, unit) => h('div', 'row', h('span', '', title, h('span', 'muted', muted)), number(value, unit));
 dash.draw('versnellers', (el) => list(el, 'versnellers', rows('versnellers'), (r) => line2(r.actie, r.hoe, F.s1.format(r.winst), 'x'), 'Alle metingen zitten op hun best.'));
-const NORM = {HR_REST: ['bpm', 'd0'], VO2MAX: ['', 'd1'], DAILY_STEPS: ['', 'd0'], SLEEP_DURATION: ['uur', 'd1'], TRAINING: ['min per week', 'd0'], REGELMAAT: ['', 'd0']};
+const NORM = {HR_REST: ['bpm', 'd0'], VO2MAX: ['', 'd1'], DAILY_STEPS: ['', 'd0'], SLEEP_DURATION: ['uur', 'd1'], ZONE13: ['min per week', 'd0'], ZONE45: ['min per week', 'd0'], KRACHT: ['min per week', 'd0'], VETVRIJ: ['%', 'd0'], REGELMAAT: ['', 'd0']};
 dash.draw('normen', (el) => list(el, 'leeftijdseffect', rows('leeftijdseffect'), (r) => line2(r.naam, [show(r.halfjaar, NORM[r.metric][1]), NORM[r.metric][0]].filter(Boolean).join(' ') + ', norm ' + F[Number.isInteger(r.norm) ? 'd0' : 'd1'].format(r.norm), show(r.jaren, 's1'), 'jaar'), 'Nog te weinig data.'));
 
 /* ---------- trends ---------- */
@@ -454,8 +454,8 @@ const leeftijdVerschil = (l) => (l.richting === 'gelijk' ? 'Even oud' : l.onder 
   const vast = () => dash.data('lichaamsleeftijd').status === 'error' ? 'Dit kon niet laden.' : null;
   dash.draw('leeftijdgetal', (el) => { const l = L(); el.textContent = l?.leeftijd == null ? '—' : l.onder ? '<18' : F.d1.format(l.leeftijd); });
   dash.draw('leeftijdkop', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? verschil(l) : vast() || (l?.reden === 'kies' ? 'Kies je normen' : l?.reden === 'jong' ? 'Vanaf 18 jaar' : 'Nog te weinig gegevens'); });
-  dash.draw('leeftijdsub', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? `${l.richting === 'gelijk' ? 'Als' : 'Dan'} je echte leeftijd van ${l.echt}` : l?.reden === 'weinig' ? 'Er zijn minstens vier metingen nodig' : l?.reden ? 'Tik voor uitleg' : ''; });
-  dash.draw('leeftijdzin', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? (l.onder && l.echt <= 18 ? 'Je komt lager uit dan 18. Lager toont de app niet.' : `${verschil(l)} ${l.richting === 'gelijk' ? 'als' : 'dan'} je echte leeftijd van ${l.echt}.`) : vast() || (l?.reden === 'weinig' || !l ? 'Nog te weinig gegevens. Minstens vier metingen moeten 90 dagen meelopen; bij VO2max zijn drie metingen genoeg.' : waaromLeeg()); });
+  dash.draw('leeftijdsub', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? `${l.richting === 'gelijk' ? 'Als' : 'Dan'} je echte leeftijd van ${l.echt}` : l?.reden === 'weinig' ? 'Er zijn minstens vijf metingen nodig' : l?.reden ? 'Tik voor uitleg' : ''; });
+  dash.draw('leeftijdzin', (el) => { const l = L(); el.textContent = l?.leeftijd != null ? (l.onder && l.echt <= 18 ? 'Je komt lager uit dan 18. Lager toont de app niet.' : `${verschil(l)} ${l.richting === 'gelijk' ? 'als' : 'dan'} je echte leeftijd van ${l.echt}.`) : vast() || (l?.reden === 'weinig' || !l ? 'Nog te weinig gegevens. Minstens vijf metingen moeten lang genoeg meelopen, meestal 90 dagen.' : waaromLeeg()); });
   dash.onData(() => { const b = document.querySelector('.kiesnorm'); if (b) b.hidden = L()?.reden !== 'kies'; });
   const uur = (v) => F[Number.isInteger(v) ? 'd0' : 'd1'].format(v), TEKST = {
     slaap: () => persoon.slaapMin() + ' uur slaap', stappen: () => F.d0.format(persoon.stapDoel()) + ' stappen', stappenkop: () => 'Stappen, doel ' + F.d0.format(persoon.stapDoel()), nacht: () => `Voor ${uur(persoon.slaapBasis())} uur slaap`, basis: () => uur(persoon.slaapBasis()),
@@ -468,7 +468,7 @@ const leeftijdVerschil = (l) => (l.richting === 'gelijk' ? 'Even oud' : l.onder 
     if (j == null) { el.replaceChildren(h('p', 'muted', 'Vul eerst je geboortemaand in.')); return; }
     el.replaceChildren(
       h('p', 'muted', !g ? 'In OpenAthlete staat niet of je man of vrouw bent. Kies bij Instellingen welke normen gelden.' : `Je bent ${j}. De app gebruikt de normen voor ${g === 'man' ? 'mannen' : 'vrouwen'}, ${eigen ? 'zoals je zelf koos' : 'volgens OpenAthlete'}.`),
-      ...(g && !jong ? [rij('VO2max', j < 20 ? WHOOP + ', de norm van 20 jaar' : WHOOP, F.d1.format(persoon.vo2norm(j, g))), rij('Rusthartslag', `${WHOOP}: ${persoon.rustnorm(g)} in je slaap, omgerekend naar je laagste halfuur`, String(persoon.rustgrens(g)), 'bpm'), rij('Slaapritme', WHOOP + ', op een iets andere maat', '70')] : []),
+      ...(g && !jong ? [rij('VO2max', j < 20 ? WHOOP + ', de norm van 20 jaar' : WHOOP, F.d1.format(persoon.vo2norm(j, g))), rij('Rusthartslag', `${WHOOP}: ${persoon.rustnorm(g)} in je slaap, omgerekend naar je laagste halfuur`, String(persoon.rustgrens(g)), 'bpm'), rij('Slaapritme', WHOOP, '70'), rij('Hartslagzone 1 tot 3', WHOOP + '. Tussen 40 en 70 jaar loopt het geleidelijk omlaag', F.d0.format(persoon.jarennorm('ZONE13', j)), 'min per week'), rij('Hartslagzone 4 en 5', WHOOP, F.d0.format(persoon.jarennorm('ZONE45', j)), 'min per week'), rij('Krachttraining', WHOOP, '40', 'min per week')] : []),
       rij('Stappen per dag', jong ? 'Norm voor volwassenen; voor jongeren geeft WHOOP geen getal' : j >= 60 ? WHOOP + '; grens van 60 jaar uit Paluch e.a. 2022' : WHOOP, F.d0.format(persoon.stapDoel())),
       rij('Slaap, minstens', jong ? 'National Sleep Foundation, 14 tot 17 jaar' : WHOOP, String(persoon.slaapMin()), 'uur'),
       rij('Training per week', jong ? 'WHO 2020, 60 minuten per dag' : 'WHO 2020, voor alle volwassenen', String(persoon.trainDoel()), 'min'),
