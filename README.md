@@ -5,6 +5,7 @@ Web-app voor op het beginscherm van je iPhone of op je pc. Toont slaap, herstel,
 - **Gegevens:** de app haalt alles rechtstreeks op bij `api.openathlete.org`, met een leessleutel die je zelf in de app invult. Sleutel, instellingen en cijfers staan alleen in de opslag van je browser. In deze repository staan geen gezondheidsgegevens.
 - **Voor iedereen vanaf 14 jaar:** normen voor lichaamsleeftijd, stappen, slaap en training horen bij je leeftijd en geslacht. Het geslacht komt uit OpenAthlete of kies je zelf. De bron staat in de app bij Uitleg, Jouw normen.
 - **Hardlopen:** voorspelde tijden, looprecords en kilometers per week. De voorspelling is een eigen schatting uit je snelste tijden van de laatste 17 weken, met de formule van Riegel buiten de afstanden die je liep. Progressie laat zien hoe die tijd het laatste jaar veranderde.
+- **Route, kalender en jaaroverzicht:** je route als gekleurde lijn zonder landkaart (je locatie gaat nergens heen en wordt niet bewaard), een maand aan trainingen in één beeld en een terugblik per jaar.
 - **Dagboek:** antwoorden staan alleen in de opslag van je browser. Een reservekopie maak je zelf.
 - **Bed- en opstaantijden:** komen uit OpenAthlete zodra die nachten van je horloge heeft. Voor eerdere nachten: kies bij Instellingen een JSON-bestand: `{"rows": [{"date": "JJJJ-MM-DD", "bedtime": "23:30", "wakeTime": "07:30"}]}`.
 - **Gezondheidsrapport:** de app maakt een pdf met je metingen op je eigen toestel. Die gaat nergens heen, behalve als je hem zelf deelt.

@@ -38,7 +38,7 @@
   const zeker = (v, km, nu, meer) => { const ver = Math.min(...v.uit.map((r) => Math.abs(Math.log(km / r.km)))), oud = Math.max(...v.uit.map((r) => (Date.parse(nu) - Date.parse(r.date)) / DAG)); return ver < 0.03 && oud <= 56 && meer ? 'Goed onderbouwd' : ver <= Math.log(2.2) && (v.soort !== 'buiten' || oud <= 56) ? 'Redelijke schatting' : 'Ruwe schatting'; };
   // Een tijd die je echt liep blijft precies, een berekende wordt afgerond
   const rond = ({sec, soort}) => { if (soort === 'gelopen') return sec; const s_ = sec < 3600 ? 5 : 30; return Math.round(sec / s_) * s_; };
-  window.lopen = {voorspel, rand, tijd, zeker};
+  window.lopen = {isLoop, naam, voorspel, rand, tijd, zeker};
 
   /* ---------- vergelijken ---------- */
   const vast = (q) => (q.avgPace ? q.avgPace.split('/')[0] : tijd((q.movingMinutes * 60) / q.distanceKm)), seconden = (q) => vast(q).split(':').reduce((a, b) => a * 60 + Number(b), 0);
@@ -166,9 +166,11 @@
     const g = el.closest('[hidden]') ? null : groeistand(h('div')); if (!g) return; const l = [...g.l.slice(0, -1), {...g.l[g.l.length - 1], sec: g.nu}], v = l.map((r) => r.sec), lo = Math.min(...v), hi = Math.max(...v, lo + 20), stap = [10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].find((q) => (hi - lo) / q <= 3.2) || 3600, a = Math.floor(lo / stap) * stap, z = Math.max(a + stap, Math.ceil(hi / stap) * stap), guides = []; for (let q = a; q <= z; q += stap) guides.push(q);
     const kort = (q) => (q >= 3600 ? `${Math.floor(q / 3600)}:${String(Math.round((q % 3600) / 60)).padStart(2, '0')}` : tijd(q)), f = frame(el, `Voorspelde tijd op ${klein(g.km)} van ${dat(l[0].date)} tot nu: van ${tijd(afr(v[0]))} naar ${tijd(g.nu)}`, guides, kort), x = (i) => f.left + 6 + (i * (f.right - f.left - 12)) / (l.length - 1), y = (q) => f.top + ((q - a) / (z - a)) * (f.bottom - f.top);
     guides.forEach((q) => f.svg.append(s('path', {class: 'grid', d: `M${f.left} ${y(q)}H${f.right}`}), s('text', {class: 'axis', x: 0, y: y(q) + 3.5}, kort(q))));
-    f.svg.append(s('path', {class: 'lijn', d: l.map((r, i) => (i ? `H${x(i).toFixed(1)}V${y(r.sec).toFixed(1)}` : `M${x(0).toFixed(1)} ${y(r.sec).toFixed(1)}`)).join(''), style: 'stroke: var(--strain)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}), s('circle', {class: 'dot', cx: x(l.length - 1), cy: y(g.nu), r: 4, style: 'fill: var(--strain)'}));
+    // Alleen de dagen waarop de voorspelling veranderde zijn echt uitgerekend. Daartussen loopt de lijn vloeiend, want je vorm springt niet op één dag; hij komt nooit boven of onder die punten uit
+    const punt = l.map((r, i) => i).filter((i) => !i || i === l.length - 1 || Math.abs(l[i].sec - l[i - 1].sec) >= 1), plek = punt.map((i) => [x(i), y(l[i].sec)]);
+    f.svg.append(s('path', {class: 'lijn', d: smooth(plek), style: 'stroke: var(--strain)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}), ...plek.map(([a_, b_], i) => s('circle', {class: 'dot', cx: a_, cy: b_, r: i === plek.length - 1 ? 4.5 : 3, style: 'fill: var(--strain)'})));
     [0, 1, 2].forEach((k) => { const i = Math.round((k * (l.length - 1)) / 3); f.svg.append(s('text', {x: x(i), y: f.H - 6, 'text-anchor': k ? 'middle' : 'start'}, when(l[i].date, {month: 'short', year: '2-digit'}))); }); f.svg.append(s('text', {class: 'now', x: f.right, y: f.H - 6, 'text-anchor': 'end'}, 'nu'));
-    probe(el, f, l.map((_, i) => x(i)), (i) => [dat(l[i].date), tijd(afr(l[i].sec))]);
+    probe(el, f, plek.map((q) => q[0]), (i) => [dat(l[punt[i]].date), tijd(afr(l[punt[i]].sec))]);
   });
   dash.draw('groeilijst', (el) => {
     const g = el.closest('[hidden]') ? null : groeistand(h('div')); if (!g) return; const min = Math.max(3, g.nu * 0.002), m = g.l.map((r, i) => ({...r, d: i ? r.sec - g.l[i - 1].sec : 0})).filter((r) => Math.abs(r.d) >= min).reverse().slice(0, 8);
@@ -177,7 +179,7 @@
   });
 
   /* ---------- bij een training ---------- */
-  const gekozen = () => { const r = rows('activiteiten').find((q) => q.eventId === dash.params().training); return r && LOOP.includes(r.sport) && isLoop(r) ? r : null; };
+  const gekozen = () => { const r = window.trainingVan(dash.params().training); return r && LOOP.includes(r.sport) && isLoop(r) ? r : null; };
   // Tijd per hele kilometer, tussen twee meetpunten in geschat. Een pauze zonder meting en stilstaan na de laatste meter tellen niet mee
   const kilometers = (d) => {
     const uit = []; let t = 0, vt = 0, eind = 0, vk = 0, start = 0, hart = [];

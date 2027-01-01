@@ -87,7 +87,7 @@
     el.replaceChildren(...kind);
   };
   const NOOT = 'Uit je logboek in Cadence. De spierbelasting is een eigen schatting: herhalingen, gewicht en hoe dicht je bij je maximum zat.';
-  const gekozen = () => rows('activiteiten').find((r) => r.eventId === dash.params().training);
+  const gekozen = () => window.trainingVan(dash.params().training);
   const laatste = () => { const d = dash.params().dag || dash.params().end; return [...reken().values()].filter((q) => q.dag <= d && Date.parse(d) - Date.parse(q.dag) < 14 * 864e5).pop() || null; };
   dash.draw('krachttraining', (el) => { const r = gekozen(), k = r && isKracht(r) && vanDag(r.date); if (!k) return; const l = gemeten(r.date) || []; blok(el, k, l.length === 1 ? r.load || 0 : null); el.append(h('p', 'muted', NOOT + (l.length > 1 ? ' Je deed deze dag meer krachttrainingen; dit is alles samen.' : ''))); });
   dash.draw('krachtdag', (el) => { const k = aan() && laatste(); if (!k) return; const l = gemeten(k.dag); blok(el, k, l?.length ? l.reduce((a, r) => a + (r.load || 0), 0) : null); el.append(h('p', 'muted', NOOT + (l && !l.length ? ' Je horloge heeft op deze dag geen krachttraining gemeten; daarom telt alleen wat je logde.' : ''))); });

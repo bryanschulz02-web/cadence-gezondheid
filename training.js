@@ -4,14 +4,14 @@
   const haal = async (r) => {
     bak.set(r.eventId, {laadt: true});
     try {
-      const interval = Math.max(5, Math.min(600, Math.ceil((r.movingMinutes * 60) / 300)));
-      const st = await dash.haal('get_activity_streams', {eventId: r.eventId, channels: /RUN/.test(r.sport) && r.distanceKm ? ['heartrate', 'distance'] : ['heartrate'], intervalSeconds: interval});
-      bak.set(r.eventId, {stap: st.intervalSeconds, t: st.t || [], hart: st.heartrate || [], km: st.distanceKm || [], eind: st.window?.toSeconds});
+      const interval = Math.max(5, Math.min(600, Math.ceil((r.movingMinutes * 60) / 450)));
+      const st = await dash.haal('get_activity_streams', {eventId: r.eventId, channels: r.distanceKm ? ['heartrate', 'distance', 'speed', 'position'] : ['heartrate'], intervalSeconds: interval});
+      bak.set(r.eventId, {stap: st.intervalSeconds, t: st.t || [], hart: st.heartrate || [], km: st.distanceKm || [], plek: st.position || [], tempo: (st.paceSecondsPerKm || (st.speedKmh || []).map((v) => (v > 1 ? 3600 / v : null))).map((v) => (v > 0 && v < 3600 ? v : null)), eind: st.window?.toSeconds});
     } catch (e) { console.warn('training', e.message); bak.set(r.eventId, {fout: true}); }
     dash.setParams({});
   };
   window.trainingstroom = (id) => bak.get(id);
-  const gekozen = () => rows('activiteiten').find((r) => r.eventId === dash.params().training);
+  const gekozen = () => window.trainingVan(dash.params().training);
   const klok = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
   const uurmin = (iso, sec) => { const m = Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16)) + Math.round(sec / 60); return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   dash.draw('trainingkop', (el) => {
