@@ -29,6 +29,7 @@
     looprecent: () => ['get_records', {sport: 'RUNNING', since: day(-119)}],
     looprecords: () => ['get_records', {sport: 'RUNNING'}],
     looptrainingen: () => ['get_activities', {from: day(-364), to: P.end, sport: 'RUNNING', limit: 300}],
+    loopouder: () => ['get_activities', {from: day(-483), to: day(-365), sport: 'RUNNING', limit: 150}],
   };
   // Van het profiel alleen bewaren wat de app gebruikt: geen naam, gewicht of blessures
   const looptijden = (a) => ({records: (a.records || []).filter((r) => r.type === 'best_time').map(({type, distanceKm, value, date}) => ({type, distanceKm, value, date}))});
@@ -97,7 +98,7 @@
   const meet = () => { const m = new Map(); document.querySelectorAll('#app > .page:not([hidden]) .plot').forEach((el) => { if (el.firstElementChild?.matches('svg.chart') && el.clientWidth) m.set(el, [el.clientWidth, el.clientHeight]); }); return m; };
   const paint = () => { queued = false; if (!ready) return; window.tekenbeurten = (window.tekenbeurten || 0) + 1; F.forEach((f) => f()); window.dash.maten = meet(); try { Object.keys(D).forEach(run); } finally { window.dash.maten = null; } notice(); };
   // Kiezen wat je bekijkt verandert de cijfers zelf niet: dan alleen de trendcijfers opnieuw. Een andere dag laat de opgehaalde gegevens staan
-  const KIJK = ['metric', 'periode', 'training', 'gewoonte', 'blik', 'verslag'];
+  const KIJK = ['metric', 'periode', 'training', 'gewoonte', 'blik', 'verslag', 'afstand'];
   const vergeet = (p) => { const k = Object.keys(p); if (!k.length || k.some((q) => q !== 'dag' && !KIJK.includes(q))) cache = {}; else if (k.includes('dag')) cache = Object.fromEntries(Object.entries(cache).filter(([id]) => L[id])); else delete cache.trendcijfers; };
   const update = () => { cache = {}; if (!queued) { queued = true; setTimeout(paint, 0); } };
   window.dash = {
